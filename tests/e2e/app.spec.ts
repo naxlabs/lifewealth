@@ -223,3 +223,69 @@ test("notes become a searchable Life Diary", async ({ page }) => {
   await expect(page.getByText("Paid off the café bill")).toHaveCount(0);
   await expect(page.getByText("A calm, focused day.")).toBeVisible();
 });
+
+test("links on a day show as click-to-load embeds in the Life Diary", async ({ page }) => {
+  await page.route(/youtube-nocookie\.com|instagram\.com/, (route) => route.abort());
+  await page.goto("/");
+  await finishOnboarding(page);
+  await page.getByRole("button", { name: "Score your day" }).click();
+  const sheet = page.getByRole("dialog");
+  const input = sheet.getByLabel("Add a link");
+  await input.fill("hello world");
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("That does not look like a web link.");
+  await input.fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: /^Remove link https:\/\/www\.youtube\.com/ })).toBeVisible();
+  await sheet.getByRole("button", { name: "+ Add note" }).first().click();
+  await sheet.getByLabel("Note on Financial").fill("Recap here: https://www.instagram.com/p/ABC123xyz/");
+  await sheet.getByLabel("Note on Financial").blur();
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  await page.goto("/diary/");
+  await expect(page.getByText(/1 note and 2 links across 1 day/)).toBeVisible();
+  // Links inside notes are clickable and open safely in a new tab.
+  const inline = page.getByRole("link", { name: "https://www.instagram.com/p/ABC123xyz/" });
+  await expect(inline).toHaveAttribute("target", "_blank");
+  await expect(inline).toHaveAttribute("rel", /noopener/);
+  // Nothing loads from YouTube until the user asks.
+  await expect(page.locator("iframe")).toHaveCount(0);
+  const card = page.getByRole("group", { name: "YouTube post" });
+  await card.getByRole("button", { name: "Show post" }).click();
+  await expect(page.locator("iframe[title='YouTube post']")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+
+  // Period browsing: today's week contains the day.
+  await page.getByRole("tab", { name: "Week" }).click();
+  await expect(page.getByText(/YouTube post/)).toBeVisible();
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page.getByText(/No notes or links for Week of/)).toBeVisible();
+});
+
+test("share today as an image, PDF or text", async ({ page, context, isMobile, browserName }) => {
+  test.skip(isMobile, "Phones use the native share sheet; downloads and clipboard are checked on desktop");
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await finishOnboarding(page);
+  await scoreDay(page, { Financial: 90, Social: 35, Time: 30, Health: 25, "Spiritual fulfillment": 55 });
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Share your day" });
+  const preview = sheet.getByRole("img", { name: /^Preview: Wealth \(Alex · Today\)/ });
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1080, 1080]);
+
+  await sheet.getByRole("radio", { name: "Story" }).click();
+  await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1920);
+
+  const download = page.waitForEvent("download");
+  await sheet.getByRole("button", { name: "Download image" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^lifewealth-\d{4}-\d{2}-\d{2}-story\.png$/);
+
+  await sheet.getByRole("button", { name: "Copy text" }).click();
+  await expect(sheet.getByRole("status")).toHaveText("Copied. Paste it into any app.");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("My LifeWealth today:");
+  expect(copied).toContain("Financial 90 · Social 35 · Time 30 · Health 25 · Spiritual 55");
+  expect(copied).toContain("https://lifewealth.naxlabs.org");
+
+  await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+});

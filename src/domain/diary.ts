@@ -1,10 +1,12 @@
 import { DIMENSIONS, type DimensionId } from "./dimensions";
+import { linksInText } from "./embeds";
 import type { DateKey } from "./dates";
 
 /** What the diary needs from a day entry. */
 export interface DiarySource {
   date: DateKey;
   dayNote?: string;
+  links?: string[];
   notes: Partial<Record<DimensionId, string>>;
   scores: Partial<Record<DimensionId, { value: number }>>;
 }
@@ -19,6 +21,8 @@ export interface DiaryNote {
 export interface DiaryDay {
   date: DateKey;
   notes: DiaryNote[];
+  /** Links attached to the day plus links written inside its notes, without duplicates. */
+  links: string[];
 }
 
 export type DiaryArea = DimensionId | "day" | "all";
@@ -43,7 +47,8 @@ export function buildDiary(entries: readonly DiarySource[]): DiaryDay[] {
       const text = entry.notes[dim.id]?.trim();
       if (text) notes.push({ area: dim.id, text, score: entry.scores[dim.id]?.value });
     }
-    if (notes.length > 0) days.push({ date: entry.date, notes });
+    const links = [...new Set([...(entry.links ?? []), ...notes.flatMap((n) => linksInText(n.text))])];
+    if (notes.length > 0 || links.length > 0) days.push({ date: entry.date, notes, links });
   }
   return days.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
@@ -66,7 +71,12 @@ export function filterDiary(days: readonly DiaryDay[], filter: DiaryFilter): Dia
       const text = normalize(note.text);
       return terms.every((term) => text.includes(term));
     });
-    if (notes.length > 0) result.push({ date: day.date, notes });
+    // Links belong to the whole day: shown with "All" or "Day notes", and searchable by their address.
+    const links =
+      area === "all" || area === "day"
+        ? day.links.filter((link) => terms.every((term) => normalize(link).includes(term)))
+        : [];
+    if (notes.length > 0 || links.length > 0) result.push({ date: day.date, notes, links });
   }
   return result;
 }
@@ -104,6 +114,11 @@ export function highlightParts(text: string, query: string): { text: string; mat
     else parts.push({ text: text[i]!, match: marked[i]! });
   }
   return parts;
+}
+
+/** Number of links across the given days. */
+export function linkCount(days: readonly DiaryDay[]): number {
+  return days.reduce((sum, day) => sum + day.links.length, 0);
 }
 
 /** Number of notes across the given days. */

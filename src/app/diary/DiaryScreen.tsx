@@ -7,7 +7,10 @@ import { scoresOf } from "@/db/entries";
 import { useEntries, useSettings } from "@/db/hooks";
 import type { EntryDoc } from "@/db/schema";
 import { formatDay, isDateKey } from "@/domain/dates";
-import { buildDiary, filterDiary, highlightParts, noteCount, type DiaryArea, type DiaryDay } from "@/domain/diary";
+import { buildDiary, filterDiary, highlightParts, linkCount, noteCount, type DiaryArea, type DiaryDay } from "@/domain/diary";
+import { periodRange, shiftKey, type PeriodKind } from "@/domain/dates";
+import { ChevronLeft, ChevronRight } from "@/components/Icons";
+import { LinkedText, SocialEmbed } from "@/components/SocialEmbed";
 import { DIMENSIONS, getDimension } from "@/domain/dimensions";
 import { levelLabel, scoreToLevel } from "@/domain/levels";
 import { dayScore, isFulfilled } from "@/domain/scoring";
@@ -15,6 +18,15 @@ import { levelFill } from "@/lib/colors";
 import { useToday } from "@/lib/useToday";
 
 const PAGE = 40;
+
+type Period = "all" | "day" | PeriodKind;
+const PERIODS: { id: Period; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "day", label: "Day" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+  { id: "year", label: "Year" },
+];
 
 const AREAS: { id: DiaryArea; label: string }[] = [
   { id: "all", label: "All" },
@@ -32,13 +44,26 @@ export function DiaryScreen() {
   const [query, setQuery] = useState("");
   const [area, setArea] = useState<DiaryArea>("all");
   const [limit, setLimit] = useState(PAGE);
+  const [period, setPeriod] = useState<Period>("all");
+  const [offset, setOffset] = useState(0);
   const searchId = useId();
   const deferredQuery = useDeferredValue(query);
 
   const fromParam = params.get("from");
   const toParam = params.get("to");
-  const from = fromParam && isDateKey(fromParam) ? fromParam : undefined;
-  const to = toParam && isDateKey(toParam) ? toParam : undefined;
+  const linkFrom = fromParam && isDateKey(fromParam) ? fromParam : undefined;
+  const linkTo = toParam && isDateKey(toParam) ? toParam : undefined;
+  const fromLink = Boolean(linkFrom || linkTo); // opened from the Life calendar with a date range
+
+  // Day / week / month / year browsing, like Insights.
+  const range =
+    period === "all"
+      ? null
+      : period === "day"
+        ? { from: shiftKey(today, offset), to: shiftKey(today, offset), label: formatDay(shiftKey(today, offset), "EEEE d MMMM yyyy") }
+        : periodRange(period, today, offset, settings.weekStart);
+  const from = fromLink ? linkFrom : range?.from;
+  const to = fromLink ? linkTo : range?.to;
 
   const byDate = useMemo(() => new Map((entries ?? []).map((e) => [e.date, e])), [entries]);
   const diary = useMemo(() => buildDiary(entries ?? []), [entries]);
@@ -47,6 +72,7 @@ export function DiaryScreen() {
     [diary, deferredQuery, area, from, to],
   );
   const filtering = Boolean(deferredQuery.trim()) || area !== "all" || Boolean(from || to);
+  const links = linkCount(diary);
   const months = groupByMonth(shown.slice(0, limit));
 
   return (
@@ -56,7 +82,7 @@ export function DiaryScreen() {
         <p className="text-muted">
           {entries === undefined
             ? "Loading…"
-            : `${noteCount(diary)} ${noteCount(diary) === 1 ? "note" : "notes"} across ${diary.length} ${diary.length === 1 ? "day" : "days"}`}
+            : `${noteCount(diary)} ${noteCount(diary) === 1 ? "note" : "notes"}${links ? ` and ${links} ${links === 1 ? "link" : "links"}` : ""} across ${diary.length} ${diary.length === 1 ? "day" : "days"}`}
         </p>
       </header>
 
@@ -100,7 +126,54 @@ export function DiaryScreen() {
             ))}
           </div>
 
-          {(from || to) && (
+          {!fromLink && (
+            <div className="flex flex-col gap-2">
+              <div role="tablist" aria-label="Period" className="grid grid-cols-5 gap-1 rounded-xl bg-surface p-1">
+                {PERIODS.map((p) => (
+                  <button
+                    key={p.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={period === p.id}
+                    onClick={() => {
+                      setPeriod(p.id);
+                      setOffset(0);
+                      setLimit(PAGE);
+                    }}
+                    className={`h-10 rounded-lg text-sm font-medium ${period === p.id ? "bg-bg text-fg shadow-sm" : "text-muted"}`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              {range && (
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setOffset(offset - 1)}
+                    className="grid size-11 place-items-center rounded-full hover:bg-surface"
+                    aria-label={`Previous ${period}`}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <p className="font-semibold" aria-live="polite">
+                    {range.label}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOffset(offset + 1)}
+                    disabled={offset >= 0}
+                    className="grid size-11 place-items-center rounded-full hover:bg-surface disabled:opacity-30"
+                    aria-label={`Next ${period}`}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {fromLink && (
             <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-4 py-2 text-sm">
               <span>
                 Showing {from ? formatDay(from, "d MMM yyyy") : "the start"} – {to ? formatDay(to, "d MMM yyyy") : "today"}
@@ -125,9 +198,9 @@ export function DiaryScreen() {
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
           <h2 className="font-semibold">Your diary starts with a note</h2>
           <p className="text-muted">
-            When you score your day, tap <strong className="text-fg">+ Add note</strong> under any area or write a note for
-            the whole day. Every note lands here, day by day, so you can look back on your life later. Notes stay on this
-            device.
+            When you score your day, tap <strong className="text-fg">+ Add note</strong> under any area, write a note for
+            the whole day, or attach links to your social media posts. Everything lands here, day by day, so you can look
+            back on your life later. Notes stay on this device.
           </p>
           <Link
             href="/"
@@ -139,7 +212,11 @@ export function DiaryScreen() {
       )}
 
       {diary.length > 0 && shown.length === 0 && (
-        <p className="rounded-2xl bg-surface p-4 text-muted">No notes match. Try another word or area.</p>
+        <p className="rounded-2xl bg-surface p-4 text-muted">
+          {range && !deferredQuery.trim() && area === "all"
+            ? `No notes or links for ${range.label}.`
+            : "No notes match. Try another word, area or period."}
+        </p>
       )}
 
       {months.map(({ month, days }) => (
@@ -158,6 +235,7 @@ export function DiaryScreen() {
               query={deferredQuery}
               threshold={settings.threshold}
               counted={settings.counted}
+              autoEmbeds={settings.autoEmbeds}
             />
           ))}
         </section>
@@ -182,8 +260,10 @@ function DiaryCard({
   query,
   threshold,
   counted,
+  autoEmbeds,
 }: {
   day: DiaryDay;
+  autoEmbeds: boolean;
   entry: EntryDoc | undefined;
   query: string;
   threshold: number;
@@ -218,7 +298,7 @@ function DiaryCard({
           <li key={note.area}>
             {note.area === "day" ? (
               <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-                <Highlighted text={note.text} query={query} />
+                <LinkedText text={note.text} render={(part) => <Highlighted text={part} query={query} />} />
               </p>
             ) : (
               <div className="flex gap-2.5">
@@ -238,7 +318,7 @@ function DiaryCard({
                     )}
                   </p>
                   <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-                    <Highlighted text={note.text} query={query} />
+                    <LinkedText text={note.text} render={(part) => <Highlighted text={part} query={query} />} />
                   </p>
                 </div>
               </div>
@@ -246,6 +326,16 @@ function DiaryCard({
           </li>
         ))}
       </ul>
+      {day.links.length > 0 && (
+        <div className={`flex flex-col gap-2 ${day.notes.length > 0 ? "mt-4" : ""}`}>
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+            {day.links.length === 1 ? "Link" : `${day.links.length} links`}
+          </p>
+          {day.links.map((link) => (
+            <SocialEmbed key={link} link={link} autoLoad={autoEmbeds} />
+          ))}
+        </div>
+      )}
     </article>
   );
 }

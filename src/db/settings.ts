@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   counted: [...DIMENSION_IDS],
   onboarded: false,
   lifeYears: 90,
+  autoEmbeds: false,
 };
 
 function toDoc(settings: Settings, now: number, rev?: string): SettingsDoc {
@@ -39,8 +40,18 @@ async function getDoc(db: Db): Promise<SettingsDoc | undefined> {
 export async function getSettings(db: Db): Promise<Settings> {
   const doc = await getDoc(db);
   if (!doc) return { ...DEFAULT_SETTINGS };
-  const { displayName, threshold, weekStart, theme, counted, onboarded, birthDate, lifeYears } = doc;
-  return { displayName, threshold, weekStart, theme, counted, onboarded, lifeYears, ...(birthDate ? { birthDate } : {}) };
+  const { displayName, threshold, weekStart, theme, counted, onboarded, birthDate, lifeYears, autoEmbeds } = doc;
+  return {
+    displayName,
+    threshold,
+    weekStart,
+    theme,
+    counted,
+    onboarded,
+    lifeYears,
+    autoEmbeds,
+    ...(birthDate ? { birthDate } : {}),
+  };
 }
 
 export async function updateSettings(db: Db, patch: Partial<Settings>, now: number = Date.now()): Promise<Settings> {

@@ -10,9 +10,10 @@ import { LifeCalendarCard } from "@/components/LifeCalendarCard";
 import { ChevronLeft, ChevronRight, CheckIcon, DiaryIcon } from "@/components/Icons";
 import { Onboarding } from "@/components/Onboarding";
 import { ScoreSheet } from "@/components/ScoreSheet";
+import { ShareSheet } from "@/components/ShareSheet";
 import { WealthChart } from "@/components/WealthChart";
 import { WeekStrip } from "@/components/WeekStrip";
-import { clearScore, scoresOf, setNote, setScore } from "@/db/entries";
+import { addLink, clearScore, removeLink, scoresOf, setNote, setScore } from "@/db/entries";
 import { useDb, useEntries, useEntry, useLiveQuery, useSettings } from "@/db/hooks";
 import { updateSettings } from "@/db/settings";
 import { daysBetween, formatDay, isDateKey, rangeKeys, shiftKey, type DateKey } from "@/domain/dates";
@@ -53,6 +54,7 @@ function Home() {
   const [sheet, setSheet] = useState<DimensionId | "all" | null>(null);
   const [readOnlyNotice, setReadOnlyNotice] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const age = daysBetween(date, today);
   const editable = age >= 0 && age < BACKFILL_DAYS;
@@ -87,6 +89,8 @@ function Home() {
   const onScore = useCallback((id: DimensionId, value: number) => db && void setScore(db, date, id, value), [db, date]);
   const onClear = useCallback((id: DimensionId) => db && void clearScore(db, date, id), [db, date]);
   const onNote = useCallback((id: DimensionId | "day", text: string) => db && void setNote(db, date, id, text), [db, date]);
+  const onAddLink = useCallback(async (link: string) => (db ? addLink(db, date, link) : false), [db, date]);
+  const onRemoveLink = useCallback((link: string) => db && void removeLink(db, date, link), [db, date]);
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)] lg:items-start lg:gap-x-10">
@@ -178,6 +182,16 @@ function Home() {
         </span>
         <button
           type="button"
+          onClick={() => setSharing(true)}
+          className="h-11 rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          Share
+        </button>
+        <span className="text-line" aria-hidden>
+          |
+        </span>
+        <button
+          type="button"
           onClick={() => setExporting(true)}
           className="h-11 rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
         >
@@ -189,6 +203,15 @@ function Home() {
       <div className="lg:col-span-2 lg:max-w-xl">
         <LifeCalendarCard />
       </div>
+
+      <ShareSheet
+        open={sharing}
+        onClose={() => setSharing(false)}
+        date={date}
+        isToday={isToday}
+        entry={entry}
+        settings={settings}
+      />
 
       <ExportPdfSheet open={exporting} onClose={() => setExporting(false)} initialKind="day" initialDate={date} />
 
@@ -203,6 +226,8 @@ function Home() {
         onScore={onScore}
         onClear={onClear}
         onNote={onNote}
+        onAddLink={onAddLink}
+        onRemoveLink={onRemoveLink}
       />
 
       <BottomSheet open={readOnlyNotice} onClose={() => setReadOnlyNotice(false)} title="This day is read-only">

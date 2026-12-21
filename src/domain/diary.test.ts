@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDiary, filterDiary, highlightParts, noteCount, type DiarySource } from "./diary";
+import { buildDiary, filterDiary, highlightParts, linkCount, noteCount, type DiarySource } from "./diary";
 
 const entries: DiarySource[] = [
   {
@@ -26,6 +26,25 @@ describe("buildDiary", () => {
       { area: "social", text: "Called Mum", score: 60 },
     ]);
     expect(noteCount(diary)).toBe(4);
+  });
+
+  it("collects attached links and links written in notes, and keeps link-only days", () => {
+    const diary = buildDiary([
+      { date: "2026-12-23", links: ["https://youtu.be/abc"], notes: {}, scores: {} },
+      {
+        date: "2026-12-24",
+        links: ["https://x.com/a/status/1"],
+        notes: { social: "Party pics https://instagram.com/p/AB1/ and https://x.com/a/status/1" },
+        scores: {},
+      },
+    ]);
+    expect(diary.map((d) => d.links)).toEqual([
+      ["https://x.com/a/status/1", "https://instagram.com/p/AB1/"],
+      ["https://youtu.be/abc"],
+    ]);
+    expect(linkCount(diary)).toBe(3);
+    expect(filterDiary(diary, { query: "youtu" }).map((d) => d.date)).toEqual(["2026-12-23"]);
+    expect(filterDiary(diary, { area: "health" })).toHaveLength(0);
   });
 });
 

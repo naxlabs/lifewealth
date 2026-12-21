@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DIMENSION_IDS, type DimensionId } from "@/domain/dimensions";
 import { isDateKey } from "@/domain/dates";
+import { MAX_LINK_LENGTH, MAX_LINKS_PER_DAY } from "@/domain/embeds";
 
 export const SCHEMA_VERSION = 1;
 
@@ -21,6 +22,8 @@ export const EntryDocSchema = z.object({
   scores: z.partialRecord(dimensionEnum, ScoreValueSchema),
   notes: z.partialRecord(dimensionEnum, z.string().max(NOTE_MAX)),
   dayNote: z.string().max(NOTE_MAX).optional(),
+  /** Links (for example social media posts) attached to the day; shown in the Life Diary. */
+  links: z.array(z.url({ protocol: /^https$/ }).max(MAX_LINK_LENGTH)).max(MAX_LINKS_PER_DAY).optional(),
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -44,6 +47,8 @@ export const SettingsDocSchema = z.object({
   /** Life calendar: optional, stays on this device unless the user exports it. */
   birthDate: z.string().refine(isDateKey, "Invalid date").optional(),
   lifeYears: z.number().int().min(1).max(120).default(90),
+  /** Load social media embeds in the diary without asking first (off by default: privacy). */
+  autoEmbeds: z.boolean().default(false),
   updatedAt: z.number().int().nonnegative(),
   schemaVersion: z.literal(SCHEMA_VERSION),
 });

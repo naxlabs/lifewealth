@@ -9,6 +9,7 @@ import { NOTE_MAX } from "@/db/schema";
 import { levelFill } from "@/lib/colors";
 import { haptic } from "@/lib/device";
 import { BottomSheet } from "./BottomSheet";
+import { LinksEditor } from "./LinksEditor";
 
 interface ScoreSheetProps {
   open: boolean;
@@ -22,9 +23,25 @@ interface ScoreSheetProps {
   onScore: (id: DimensionId, value: number) => void;
   onClear: (id: DimensionId) => void;
   onNote: (id: DimensionId | "day", text: string) => void;
+  /** Links attached to the day (optional, shown when scoring the whole day). */
+  onAddLink?: (link: string) => Promise<boolean>;
+  onRemoveLink?: (link: string) => void;
 }
 
-export function ScoreSheet({ open, onClose, date, isToday, entry, focus, threshold, onScore, onClear, onNote }: ScoreSheetProps) {
+export function ScoreSheet({
+  open,
+  onClose,
+  date,
+  isToday,
+  entry,
+  focus,
+  threshold,
+  onScore,
+  onClear,
+  onNote,
+  onAddLink,
+  onRemoveLink,
+}: ScoreSheetProps) {
   const dims = focus === "all" ? DIMENSIONS : [getDimension(focus)];
   const title =
     focus === "all" ? `Score ${isToday ? "your day" : formatDay(date, "EEEE d MMM")}` : getDimension(focus).label;
@@ -72,6 +89,9 @@ export function ScoreSheet({ open, onClose, date, isToday, entry, focus, thresho
           onSave={(text) => onNote("day", text)}
           startOpen={Boolean(entry?.dayNote)}
         />
+      )}
+      {focus === "all" && onAddLink && onRemoveLink && (
+        <LinksEditor links={entry?.links ?? []} onAdd={onAddLink} onRemove={onRemoveLink} />
       )}
     </BottomSheet>
   );

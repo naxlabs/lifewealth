@@ -45,10 +45,19 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Social media links (optional)">
+        <p>
+          Links you attach to your diary are stored on your device like your notes. Embedded posts are not loaded until you
+          tap <strong>Show post</strong>, unless you turn on automatic loading in Settings. When a post loads, it comes
+          directly from that platform (for example Instagram, YouTube or X), which then sees your IP address and may use
+          its own cookies under its own privacy policy. LifeWealth never sends your notes or scores to these platforms.
+        </p>
+      </Section>
+
       <Section title="When data leaves your device">
         <p>
-          Only when you choose to: exporting a JSON or CSV backup, or creating and sharing a PDF. Where that file goes is
-          up to you.
+          Only when you choose to: exporting a JSON or CSV backup, creating a PDF, or sharing your day as an image, PDF or
+          text. Shares include your scores and status, never your notes. Where they go is up to you.
         </p>
       </Section>
 

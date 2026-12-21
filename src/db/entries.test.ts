@@ -2,7 +2,7 @@ import PouchDB from "pouchdb-core";
 import memoryAdapter from "pouchdb-adapter-memory";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { exportBackup, importBackup, toCsv } from "./backup";
-import { clearScore, emptyEntry, getEntry, listEntries, resolveConflicts, scoresOf, setNote, setScore } from "./entries";
+import { addLink, clearScore, emptyEntry, getEntry, listEntries, removeLink, resolveConflicts, scoresOf, setNote, setScore } from "./entries";
 import { getSettings, updateSettings } from "./settings";
 import type { Db } from "./types";
 
@@ -185,5 +185,38 @@ describe("write ordering", () => {
     const writes = [95, 80, 75, 60].map((v, i) => setScore(db, "2026-12-22", "financial", v, 1000 + i));
     await Promise.all(writes);
     expect(scoresOf(await getEntry(db, "2026-12-22")).financial).toBe(60);
+  });
+});
+
+describe("links on a day", () => {
+  it("adds valid links once, removes them, and rejects anything else", async () => {
+    expect(await addLink(db, "2026-12-22", "instagram.com/p/ABC123/")).toBe(true);
+    expect(await addLink(db, "2026-12-22", "https://instagram.com/p/ABC123/")).toBe(false); // duplicate
+    expect(await addLink(db, "2026-12-22", "javascript:alert(1)")).toBe(false);
+    expect((await getEntry(db, "2026-12-22"))?.links).toEqual(["https://instagram.com/p/ABC123/"]);
+    await removeLink(db, "2026-12-22", "https://instagram.com/p/ABC123/");
+    expect((await getEntry(db, "2026-12-22"))?.links).toBeUndefined();
+  });
+
+  it("caps links at 10 per day", async () => {
+    for (let i = 0; i < 12; i += 1) await addLink(db, "2026-12-22", `https://example.com/${i}`);
+    expect((await getEntry(db, "2026-12-22"))?.links).toHaveLength(10);
+  });
+
+  it("keeps links from both devices when resolving a sync conflict", async () => {
+    const base = emptyEntry("2026-12-22", 100);
+    await db.bulkDocs(
+      [
+        { ...base, _rev: "1-aaa", links: ["https://youtu.be/a1"], updatedAt: 100 },
+        { ...base, _rev: "1-bbb", links: ["https://youtu.be/b2"], updatedAt: 200 },
+      ],
+      { new_edits: false },
+    );
+    await resolveConflicts(db, "entry:2026-12-22");
+    expect((await getEntry(db, "2026-12-22"))?.links?.sort()).toEqual(["https://youtu.be/a1", "https://youtu.be/b2"]);
+  });
+
+  it("defaults the embed setting to off", async () => {
+    expect((await getSettings(db)).autoEmbeds).toBe(false);
   });
 });

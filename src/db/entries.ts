@@ -1,5 +1,6 @@
 import type { DimensionId } from "@/domain/dimensions";
 import type { DateKey } from "@/domain/dates";
+import { MAX_LINKS_PER_DAY, normalizeLink } from "@/domain/embeds";
 import { normalizeScore } from "@/domain/levels";
 import { mergeEntries } from "@/domain/merge";
 import type { Scores } from "@/domain/scoring";
@@ -161,4 +162,36 @@ export async function resolveConflicts(db: Db, id: string): Promise<boolean> {
   await db.put({ ...merged, _rev: winner._rev });
   await db.bulkDocs(losers.map((doc) => ({ _id: id, _rev: doc._rev, _deleted: true })));
   return true;
+}
+
+/** Adds a link to a day. Returns false (and saves nothing) when it is not a valid web link or already there. */
+export async function addLink(db: Db, date: DateKey, input: string, now: number = Date.now()): Promise<boolean> {
+  const link = normalizeLink(input);
+  if (!link) return false;
+  let added = false;
+  await updateEntry(
+    db,
+    date,
+    (draft) => {
+      const links = draft.links ?? [];
+      if (links.includes(link) || links.length >= MAX_LINKS_PER_DAY) return;
+      draft.links = [...links, link];
+      added = true;
+    },
+    now,
+  );
+  return added;
+}
+
+export function removeLink(db: Db, date: DateKey, link: string, now: number = Date.now()) {
+  return updateEntry(
+    db,
+    date,
+    (draft) => {
+      const links = (draft.links ?? []).filter((l) => l !== link);
+      if (links.length > 0) draft.links = links;
+      else delete draft.links;
+    },
+    now,
+  );
 }

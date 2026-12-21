@@ -112,6 +112,24 @@ export function SettingsScreen() {
         </select>
       </Section>
 
+      <Section title="Life Diary">
+        <label className="flex min-h-11 items-start justify-between gap-4">
+          <span>
+            <span className="block text-sm font-medium">Load social posts automatically</span>
+            <span className="block text-sm text-muted">
+              Off: posts load only when you tap Show post. On: they load as you scroll. Either way, the platform (for
+              example Instagram or YouTube) sees your IP address when a post loads.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.autoEmbeds}
+            onChange={(event) => void save({ autoEmbeds: event.target.checked })}
+            className="mt-1 size-5 shrink-0 accent-[var(--accent)]"
+          />
+        </label>
+      </Section>
+
       <Section title="App">
         <InstallSettingsRow />
       </Section>

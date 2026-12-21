@@ -10,6 +10,7 @@ export interface MergeableEntry {
   scores: Partial<Record<(typeof DIMENSION_IDS)[number], ScoreValue>>;
   notes: Partial<Record<(typeof DIMENSION_IDS)[number], string>>;
   dayNote?: string;
+  links?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -33,12 +34,15 @@ export function mergeEntries<T extends MergeableEntry>(a: T, b: T): T {
 
   const notes: MergeableEntry["notes"] = { ...older.notes, ...newer.notes };
   const dayNote = newer.dayNote ?? older.dayNote;
+  // Links from both versions are kept (newest first, no duplicates).
+  const links = [...new Set([...(newer.links ?? []), ...(older.links ?? [])])].slice(0, 10);
 
   return {
     ...newer,
     scores,
     notes,
     ...(dayNote !== undefined ? { dayNote } : {}),
+    ...(links.length > 0 ? { links } : {}),
     createdAt: Math.min(a.createdAt, b.createdAt),
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
   };

@@ -32,3 +32,14 @@ export function downloadFile(filename: string, content: string, type: string): v
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
