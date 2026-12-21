@@ -1,0 +1,53 @@
+{
+  "name": "lifewealth-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first PWA to score the five types of wealth every day and see your balance over time.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/build-sw.mjs",
+    "start": "npx --yes serve@14 out -l 3000",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.sw.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "preview:cf": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@serwist/window": "^9.6.0",
+    "date-fns": "^4.4.0",
+    "next": "16.5.3",
+    "pouchdb-browser": "^9.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "serwist": "^9.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@serwist/build": "^9.6.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
+    "@types/pouchdb-adapter-memory": "^6.1.6",
+    "@types/pouchdb-browser": "^6.1.5",
+    "@types/pouchdb-core": "^7.0.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
+    "pouchdb-adapter-memory": "^9.0.0",
+    "pouchdb-core": "^9.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.1"
+  }
+}

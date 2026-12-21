@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers with static assets (assets-only: no Worker script in the MVP).
+  // `npm run deploy` builds the static export into out/ and uploads it.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "lifewealth-app",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Phase 3 (sync): add "main": "./worker/index.ts" and
+  // "assets": { ..., "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+}
