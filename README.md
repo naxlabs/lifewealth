@@ -6,6 +6,7 @@ An offline-first PWA for scoring the five kinds of wealth every day (Financial, 
 
 - **Home: Wealth (Name · Today)** — five bars on a fixed 0–100 scale against a dashed **Avg** threshold line. Drag a bar up or down (or focus it and use the arrow keys) to adjust it directly; tap it or **Score your day** for the scoring sheet and notes. Your life calendar is shown below.
 - **Life** — a 90-year (or your own) life in weeks, months or years, set up from your date of birth. Lived boxes fill in, the current one is red, and tracked weeks take the colour of your day scores.
+- **Life Diary** — every note (per area and for the whole day) becomes a diary, newest first, grouped by month, with accent-insensitive search, area filters and links back to each day. The Life calendar links to the notes of any week, month or year.
 - **PDF export** — daily, weekly and monthly reports, and Life in Weeks/Months/Years, created on the device (works offline). On phones they open the share sheet.
 - **Installable PWA** — a custom install prompt after you have used the app a few days (iOS gets Add to Home Screen steps), plus **Settings → Install app**. New versions show an **Update available** modal; nothing reloads without your OK.
 - **Heatmap** — a GitHub-style year grid, filtered by All, Fulfilled or one area, with streaks.
@@ -51,7 +52,7 @@ npm run deploy       # build and deploy to Cloudflare Workers
 
 ```text
 src/
-  app/          routes: / (Home), /heatmap, /life, /insights, /settings, manifest, robots, sitemap
+  app/          routes: / (Home), /heatmap, /life, /diary, /insights, /settings, /privacy, manifest, robots, sitemap
   components/   WealthChart, ScoreSheet, BottomSheet, HeatmapGrid, Nav, ...
   domain/       pure rules: levels, scoring, aggregates, streaks, merge (unit tested)
   db/           PouchDB client, repositories, live hooks, backup (unit tested)

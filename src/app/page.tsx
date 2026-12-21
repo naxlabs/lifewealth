@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useRef, useState, type TouchEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ExportPdfSheet } from "@/components/ExportPdfSheet";
 import { InstallBanner } from "@/components/InstallPrompt";
 import { LifeCalendarCard } from "@/components/LifeCalendarCard";
-import { ChevronLeft, ChevronRight, CheckIcon } from "@/components/Icons";
+import { ChevronLeft, ChevronRight, CheckIcon, DiaryIcon } from "@/components/Icons";
 import { Onboarding } from "@/components/Onboarding";
 import { ScoreSheet } from "@/components/ScoreSheet";
 import { WealthChart } from "@/components/WealthChart";
@@ -164,13 +165,25 @@ function Home() {
         onSelect={setPicked}
       />
       <InstallBanner engaged={(loggedDays ?? 0) >= 3 || status.fulfilled} />
-      <button
-        type="button"
-        onClick={() => setExporting(true)}
-        className="h-11 self-center rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
-      >
-        Export PDF
-      </button>
+      <div className="flex items-center justify-center gap-2">
+        <Link
+          href="/diary/"
+          className="flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          <DiaryIcon className="size-4" />
+          Life Diary
+        </Link>
+        <span className="text-line" aria-hidden>
+          |
+        </span>
+        <button
+          type="button"
+          onClick={() => setExporting(true)}
+          className="h-11 rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          Export PDF
+        </button>
+      </div>
       </div>
 
       <div className="lg:col-span-2 lg:max-w-xl">

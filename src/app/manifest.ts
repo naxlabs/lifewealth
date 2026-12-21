@@ -21,6 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Score today", short_name: "Today", url: "/", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Life in weeks", short_name: "Life", url: "/life/", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Heatmap", short_name: "Heatmap", url: "/heatmap/", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Life Diary", short_name: "Diary", url: "/diary/", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
     // Shown in the richer install dialog on Android and desktop Chrome/Edge.
     screenshots: [

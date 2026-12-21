@@ -45,7 +45,8 @@ export function ScoreSheet({ open, onClose, date, isToday, entry, focus, thresho
       }
     >
       <p className="mb-4 text-sm text-muted">
-        0 to 100 in steps of 5. The Avg line is at {threshold}. Changes save as you go.
+        0 to 100 in steps of 5. The Avg line is at {threshold}. Changes save as you go, and notes go into your Life
+        Diary.
       </p>
       <ul className="flex flex-col gap-6">
         {dims.map((dim) => (

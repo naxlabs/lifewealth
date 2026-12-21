@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { LifeGrid, LifeLegend } from "@/components/LifeGrid";
@@ -85,7 +86,10 @@ export function LifeScreen() {
     const age = unit === "years" ? focus : unit === "months" ? Math.floor(focus / 12) : Math.floor(focus / 52);
     const position =
       unit === "weeks" ? `week ${(focus % 52) + 1} of 52` : unit === "months" ? `month ${(focus % 12) + 1} of 12` : "";
-    return { from, to, t, state, age, position };
+    const notes = (entries ?? [])
+      .filter((e) => e.date >= from && e.date <= to)
+      .reduce((sum, e) => sum + (e.dayNote?.trim() ? 1 : 0) + Object.values(e.notes).filter((n) => n?.trim()).length, 0);
+    return { from, to, t, state, age, position, notes };
   })();
 
   const exportPdf = async () => {
@@ -210,6 +214,14 @@ export function LifeScreen() {
             </p>
           ) : (
             focus <= stats.current && <p className="mt-1 text-sm text-muted">No tracked days in this {meta.singular}.</p>
+          )}
+          {detail.notes > 0 && (
+            <Link
+              href={`/diary/?from=${detail.from}&to=${detail.to}`}
+              className="mt-2 inline-flex h-10 items-center font-medium text-accent underline-offset-4 hover:underline"
+            >
+              Read {detail.notes} diary {detail.notes === 1 ? "note" : "notes"} from this {meta.singular}
+            </Link>
           )}
         </div>
       )}

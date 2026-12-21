@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { Brand } from "./Brand";
-import { HeatmapIcon, InsightsIcon, LifeIcon, SettingsIcon, TodayIcon } from "./Icons";
+import { DiaryIcon, HeatmapIcon, InsightsIcon, LifeIcon, SettingsIcon, TodayIcon } from "./Icons";
 
-const TABS: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+// Phones show at most five tabs (platform guidance); Life Diary is in the sidebar on large screens
+// and reachable from Today and the Life calendar on phones.
+const TABS: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; desktopOnly?: boolean }[] = [
   { href: "/", label: "Today", Icon: TodayIcon },
   { href: "/heatmap/", label: "Heatmap", Icon: HeatmapIcon },
   { href: "/life/", label: "Life", Icon: LifeIcon },
+  { href: "/diary/", label: "Life Diary", Icon: DiaryIcon, desktopOnly: true },
   { href: "/insights/", label: "Insights", Icon: InsightsIcon },
   { href: "/settings/", label: "Settings", Icon: SettingsIcon },
 ];
@@ -27,10 +30,10 @@ export function Nav() {
     >
       <Brand className="hidden px-5 pt-7 pb-6 lg:flex" />
       <ul className="mx-auto flex max-w-lg justify-around lg:mx-0 lg:max-w-none lg:flex-col lg:gap-1 lg:px-3">
-        {TABS.map(({ href, label, Icon }) => {
+        {TABS.map(({ href, label, Icon, desktopOnly }) => {
           const active = normalize(href) === pathname;
           return (
-            <li key={href} className="flex-1 lg:flex-none">
+            <li key={href} className={desktopOnly ? "hidden lg:block" : "flex-1 lg:flex-none"}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}

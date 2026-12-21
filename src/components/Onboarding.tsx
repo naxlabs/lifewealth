@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ComponentType, type SVGProps } from "react";
 import { DIMENSIONS } from "@/domain/dimensions";
 import { LEVEL_LABELS, type Level } from "@/domain/levels";
 import { DEFAULT_THRESHOLD } from "@/domain/scoring";
 import { levelFill } from "@/lib/colors";
 import { BottomSheet } from "./BottomSheet";
+import { DiaryIcon, HeatmapIcon, InsightsIcon, LifeIcon, TodayIcon } from "./Icons";
 import { Brand } from "./Brand";
 import { PrivacyPromise } from "./PrivacyPromise";
 
@@ -14,9 +15,61 @@ interface OnboardingProps {
   onFinish: (values: { displayName: string; threshold: number }) => void;
 }
 
+/** What the app offers, shown on the second welcome step. */
+const FEATURES: { title: string; body: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  {
+    title: "Wealth today",
+    body: "Score the five areas each day. Drag a bar to adjust it and see if every area reaches the Avg line.",
+    Icon: TodayIcon,
+  },
+  { title: "Heatmap", body: "A GitHub-style year of your days, fulfilled days and streaks.", Icon: HeatmapIcon },
+  {
+    title: "Life calendar",
+    body: "Your whole life in weeks, months or years, with the weeks you track in colour.",
+    Icon: LifeIcon,
+  },
+  {
+    title: "Life Diary",
+    body: "Every note you add becomes a searchable diary of your days.",
+    Icon: DiaryIcon,
+  },
+  { title: "Insights", body: "Weekly, monthly and yearly averages, balance and trends.", Icon: InsightsIcon },
+  {
+    title: "PDF export",
+    body: "Daily, weekly and monthly reports, and your life calendar, ready to print or share.",
+    Icon: PdfIcon,
+  },
+  {
+    title: "Install and offline",
+    body: "Add it to your home screen. It opens full screen and works without internet.",
+    Icon: InstallIcon,
+  },
+];
+
+function PdfIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+      <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4z" />
+      <path d="M14 3v4h4M9 13h6M9 17h4" />
+    </svg>
+  );
+}
+
+function InstallIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+      <path d="M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" />
+      <path d="M12 7v7M9 11l3 3 3-3" />
+    </svg>
+  );
+}
+
 const RANGES: Record<Level, string> = { 0: "0–19", 1: "20–39", 2: "40–59", 3: "60–79", 4: "80–100" };
 
-/** First run, 3 short steps: the five wealths, the scale, then name and threshold. */
+/**
+ * First run, 4 short steps: privacy and the five wealths, what the app can do,
+ * the scale, then name and threshold. Closing it at any point keeps the defaults.
+ */
 export function Onboarding({ open, onFinish }: OnboardingProps) {
   const [step, setStep] = useState(0);
   const [displayName, setDisplayName] = useState("");
@@ -25,7 +78,8 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
   const thresholdId = useId();
 
   const finish = () => onFinish({ displayName: displayName.trim(), threshold });
-  const titles = ["Five kinds of wealth", "Score each from 0 to 100", "Make it yours"];
+  const titles = ["Five kinds of wealth", "What you can do", "Score each from 0 to 100", "Make it yours"];
+  const last = titles.length - 1;
 
   return (
     <BottomSheet
@@ -35,7 +89,7 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
       footer={
         <div className="flex items-center gap-3">
           <p className="text-sm text-muted" aria-live="polite">
-            Step {step + 1} of 3
+            Step {step + 1} of {titles.length}
           </p>
           <div className="ml-auto flex gap-2">
             {step > 0 && (
@@ -49,10 +103,10 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
             )}
             <button
               type="button"
-              onClick={() => (step < 2 ? setStep(step + 1) : finish())}
+              onClick={() => (step < last ? setStep(step + 1) : finish())}
               className="h-12 rounded-xl bg-accent px-6 font-semibold text-accent-fg"
             >
-              {step < 2 ? "Next" : "Start"}
+              {step < last ? "Next" : "Start"}
             </button>
           </div>
         </div>
@@ -76,6 +130,23 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
 
       {step === 1 && (
         <div className="flex flex-col gap-3">
+          <p className="text-muted">Everything works offline and stays on this device.</p>
+          <ul className="flex flex-col gap-2">
+            {FEATURES.map(({ title, body, Icon }) => (
+              <li key={title} className="flex gap-3 rounded-xl bg-surface p-3">
+                <Icon className="mt-0.5 size-6 shrink-0 text-accent" />
+                <div className="min-w-0">
+                  <p className="font-semibold">{title}</p>
+                  <p className="text-sm text-muted">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="flex flex-col gap-3">
           <p className="text-muted">Every score falls into one of five colour levels, like a GitHub contribution graph.</p>
           <ul className="flex flex-col gap-2">
             {([0, 1, 2, 3, 4] as Level[]).map((level) => (
@@ -93,7 +164,7 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
         </div>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <div className="flex flex-col gap-5">
           <div>
             <label htmlFor={nameId} className="mb-1 block font-medium">

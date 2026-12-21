@@ -4,6 +4,9 @@ async function finishOnboarding(page: Page, name = "Alex") {
   await expect(page.getByRole("dialog", { name: "Five kinds of wealth" })).toBeVisible();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "What you can do" })).toBeVisible();
+  await expect(sheet.getByText("Life Diary", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Next", exact: true }).click();
   await sheet.getByRole("button", { name: "Next", exact: true }).click();
   await sheet.getByLabel("Your name").fill(name);
   await sheet.getByRole("button", { name: "Start", exact: true }).click();
@@ -187,4 +190,36 @@ test("privacy page explains how data is handled", async ({ page }) => {
   await page.goto("/privacy/");
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What we never do" })).toBeVisible();
+});
+
+test("notes become a searchable Life Diary", async ({ page }) => {
+  await page.goto("/");
+  await finishOnboarding(page);
+  await page.getByRole("link", { name: "Life Diary" }).first().click();
+  await expect(page.getByRole("heading", { name: "Your diary starts with a note" })).toBeVisible();
+
+  // Write notes while scoring.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Score your day" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "+ Add note" }).first().click();
+  await sheet.getByLabel("Note on Financial").fill("Paid off the café bill");
+  await sheet.getByLabel("Note on Financial").blur();
+  await sheet.getByRole("button", { name: "+ Add note" }).last().click();
+  await sheet.getByLabel("Note for the day").fill("A calm, focused day.");
+  await sheet.getByLabel("Note for the day").blur();
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  await page.getByRole("link", { name: "Life Diary" }).first().click();
+  await expect(page.getByText("2 notes across 1 day")).toBeVisible();
+  await expect(page.getByText("A calm, focused day.")).toBeVisible();
+
+  await page.getByLabel("Search your diary").fill("cafe");
+  await expect(page.getByText("A calm, focused day.")).toHaveCount(0);
+  await expect(page.locator("mark")).toHaveText("café");
+
+  await page.getByLabel("Search your diary").fill("");
+  await page.getByRole("button", { name: "Day notes" }).click();
+  await expect(page.getByText("Paid off the café bill")).toHaveCount(0);
+  await expect(page.getByText("A calm, focused day.")).toBeVisible();
 });
