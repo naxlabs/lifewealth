@@ -18,8 +18,23 @@ export interface DiaryNote {
   score?: number;
 }
 
+/** A rated week, month or year from the Life calendar. */
+export interface DiaryPeriodSource {
+  unit: "weeks" | "months" | "years";
+  from: DateKey;
+  to: DateKey;
+  note?: string;
+  links?: string[];
+  notes: Partial<Record<DimensionId, string>>;
+  scores: Partial<Record<DimensionId, { value: number }>>;
+}
+
 export interface DiaryDay {
+  /** Unique key: the date for days, "unit:from" for periods. */
+  key: string;
   date: DateKey;
+  /** Set for week, month and year entries; days leave it out. */
+  period?: { unit: DiaryPeriodSource["unit"]; from: DateKey; to: DateKey; avg?: number };
   notes: DiaryNote[];
   /** Links attached to the day plus links written inside its notes, without duplicates. */
   links: string[];
@@ -38,19 +53,38 @@ export interface DiaryFilter {
  * Turns day entries into diary days: the day note first, then area notes in
  * the app's fixed order. Days without any note are left out. Newest first.
  */
-export function buildDiary(entries: readonly DiarySource[]): DiaryDay[] {
+export function buildDiary(entries: readonly DiarySource[], periods: readonly DiaryPeriodSource[] = []): DiaryDay[] {
   const days: DiaryDay[] = [];
-  for (const entry of entries) {
-    const notes: DiaryNote[] = [];
-    if (entry.dayNote?.trim()) notes.push({ area: "day", text: entry.dayNote.trim() });
-    for (const dim of DIMENSIONS) {
-      const text = entry.notes[dim.id]?.trim();
-      if (text) notes.push({ area: dim.id, text, score: entry.scores[dim.id]?.value });
-    }
-    const links = [...new Set([...(entry.links ?? []), ...notes.flatMap((n) => linksInText(n.text))])];
-    if (notes.length > 0 || links.length > 0) days.push({ date: entry.date, notes, links });
+  for (const p of periods) {
+    const notes = notesOf(p.note, p.notes, p.scores);
+    const links = [...new Set([...(p.links ?? []), ...notes.flatMap((n) => linksInText(n.text))])];
+    if (notes.length === 0 && links.length === 0) continue;
+    const values = Object.values(p.scores).map((s) => s?.value).filter((v): v is number => v !== undefined);
+    const avg = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : undefined;
+    days.push({ key: `${p.unit}:${p.from}`, date: p.from, period: { unit: p.unit, from: p.from, to: p.to, ...(avg !== undefined ? { avg } : {}) }, notes, links });
   }
-  return days.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  for (const entry of entries) {
+    const notes = notesOf(entry.dayNote, entry.notes, entry.scores);
+    const links = [...new Set([...(entry.links ?? []), ...notes.flatMap((n) => linksInText(n.text))])];
+    if (notes.length > 0 || links.length > 0) days.push({ key: entry.date, date: entry.date, notes, links });
+  }
+  // Newest first; on the same start date, days come before longer periods.
+  const span = (d: DiaryDay) => (d.period ? { weeks: 1, months: 2, years: 3 }[d.period.unit] : 0);
+  return days.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : span(a) - span(b)));
+}
+
+function notesOf(
+  main: string | undefined,
+  notes: Partial<Record<DimensionId, string>>,
+  scores: Partial<Record<DimensionId, { value: number }>>,
+): DiaryNote[] {
+  const result: DiaryNote[] = [];
+  if (main?.trim()) result.push({ area: "day", text: main.trim() });
+  for (const dim of DIMENSIONS) {
+    const text = notes[dim.id]?.trim();
+    if (text) result.push({ area: dim.id, text, score: scores[dim.id]?.value });
+  }
+  return result;
 }
 
 const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
@@ -63,8 +97,11 @@ export function filterDiary(days: readonly DiaryDay[], filter: DiaryFilter): Dia
   const area = filter.area ?? "all";
   const result: DiaryDay[] = [];
   for (const day of days) {
-    if (filter.from && day.date < filter.from) continue;
-    if (filter.to && day.date > filter.to) continue;
+    // Days must fall inside the range; periods only need to overlap it.
+    const start = day.date;
+    const end = day.period?.to ?? day.date;
+    if (filter.from && end < filter.from) continue;
+    if (filter.to && start > filter.to) continue;
     const notes = day.notes.filter((note) => {
       if (area !== "all" && note.area !== area) return false;
       if (terms.length === 0) return true;
@@ -76,7 +113,7 @@ export function filterDiary(days: readonly DiaryDay[], filter: DiaryFilter): Dia
       area === "all" || area === "day"
         ? day.links.filter((link) => terms.every((term) => normalize(link).includes(term)))
         : [];
-    if (notes.length > 0 || links.length > 0) result.push({ date: day.date, notes, links });
+    if (notes.length > 0 || links.length > 0) result.push({ ...day, notes, links });
   }
   return result;
 }

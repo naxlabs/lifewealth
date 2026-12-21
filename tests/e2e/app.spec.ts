@@ -289,3 +289,55 @@ test("share today as an image, PDF or text", async ({ page, context, isMobile, b
 
   await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
 });
+
+test("tap a life box: view it first, then edit; the box recolours", async ({ page }) => {
+  await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+  await page.goto("/");
+  await finishOnboarding(page);
+  await page.getByRole("link", { name: "Life", exact: true }).click();
+  await page.getByLabel("Date of birth").fill("1992-03-12");
+  await page.getByRole("button", { name: "Show my life" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A 90-Year Human Life in Weeks");
+
+  // Week 1 of age 10, long before the app was used.
+  const box = page.locator('svg rect[data-i="520"]');
+  await expect(box).toHaveAttribute("fill", "var(--life-lived)");
+  await box.click({ force: true });
+
+  // 1. View first
+  const sheet = page.getByRole("dialog", { name: "Week 1 · age 10" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("Not rated yet. Tap Rate to rate this week.")).toBeVisible();
+
+  // 2. Then edit
+  await sheet.getByRole("button", { name: "Rate this week" }).click();
+  await sheet.getByRole("slider", { name: "Health", exact: true }).fill("80");
+  await sheet.getByRole("slider", { name: "Social", exact: true }).fill("90");
+  await sheet.getByRole("button", { name: "+ Add note" }).last().click();
+  await sheet.getByLabel("Note on this week").fill("Started primary school.");
+  await sheet.getByLabel("Note on this week").blur();
+  await sheet.getByLabel("Add a link").fill("https://youtu.be/dQw4w9WgXcQ");
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  // 3. Back in the view with the new data
+  await expect(sheet.getByText("Your rating: average 85 (Thriving)")).toBeVisible();
+  await expect(sheet.getByText("Started primary school.")).toBeVisible();
+  await expect(sheet.getByRole("group", { name: "YouTube post" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  // 4. The box takes the colour of the rating (85 = Thriving = level 4)
+  await expect(box).toHaveAttribute("fill", "var(--level-4)");
+
+  // 5. Future boxes open read-only
+  await page.locator('svg rect[data-i="4000"]').click({ force: true });
+  const future = page.getByRole("dialog");
+  await expect(future.getByText(/has not happened yet/)).toBeVisible();
+  await expect(future.getByRole("button", { name: /Rate this week|Edit this week/ })).toHaveCount(0);
+  await future.getByRole("button", { name: "Close" }).click();
+
+  // 6. The reflection shows in the Life Diary
+  await page.goto("/diary/");
+  await expect(page.getByText("Week reflection")).toBeVisible();
+  await expect(page.getByText("Started primary school.")).toBeVisible();
+});

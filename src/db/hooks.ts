@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { DateKey } from "@/domain/dates";
 import { getEntry, listEntries } from "./entries";
 import { getDb, subscribeToChanges } from "./pouch";
-import type { EntryDoc, Settings } from "./schema";
+import { listPeriods } from "./periods";
+import type { EntryDoc, PeriodDoc, Settings } from "./schema";
 import { DEFAULT_SETTINGS, getSettings } from "./settings";
 import type { Db } from "./types";
 
@@ -73,4 +74,8 @@ export function useEntry(date: DateKey): LiveResult<EntryDoc | null> {
 
 export function useEntries(from: DateKey, to: DateKey): LiveResult<EntryDoc[]> {
   return useLiveQuery(`entries:${from}:${to}`, (db) => listEntries(db, from, to));
+}
+
+export function usePeriods(): LiveResult<PeriodDoc[]> {
+  return useLiveQuery("periods", (db) => listPeriods(db));
 }

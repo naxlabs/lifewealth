@@ -136,3 +136,38 @@ export function boxAverages(
   for (const [i, s] of sums) result.set(i, { avg: Math.round((s.sum / s.days) * 10) / 10, days: s.days });
   return result;
 }
+
+export interface BoxShade {
+  /** Average score that sets the box colour. */
+  avg: number;
+  /** Tracked days in the box (0 when only rated). */
+  days: number;
+  /** True when the colour comes from your own rating of the period. */
+  rated: boolean;
+}
+
+/**
+ * Colour data per box: your own rating of the period when it has scores,
+ * otherwise the average of the days you tracked in it.
+ */
+export function boxShades(
+  unit: LifeUnit,
+  birth: DateKey,
+  days: readonly { date: DateKey; score: number | undefined }[],
+  periods: readonly { unit: LifeUnit; from: DateKey; scores: Partial<Record<string, { value: number }>> }[],
+): Map<number, BoxShade> {
+  const shades = new Map<number, BoxShade>();
+  for (const [i, t] of boxAverages(unit, birth, days)) shades.set(i, { ...t, rated: false });
+  for (const period of periods) {
+    if (period.unit !== unit) continue;
+    const values = Object.values(period.scores)
+      .map((s) => s?.value)
+      .filter((v): v is number => v !== undefined);
+    if (values.length === 0) continue;
+    const i = boxIndex(unit, birth, period.from);
+    if (i < 0) continue;
+    const avg = Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
+    shades.set(i, { avg, days: shades.get(i)?.days ?? 0, rated: true });
+  }
+  return shades;
+}

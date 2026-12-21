@@ -48,6 +48,19 @@ describe("buildDiary", () => {
   });
 });
 
+describe("period entries", () => {
+  it("adds rated weeks, months and years with notes, sorted with days, and filters by overlap", () => {
+    const diary = buildDiary(entries, [
+      { unit: "weeks", from: "2026-12-17", to: "2026-12-23", note: "Big week", notes: {}, scores: { health: { value: 80 }, time: { value: 60 } } },
+      { unit: "years", from: "2026-03-12", to: "2027-03-11", notes: { social: "New friends" }, scores: {} },
+      { unit: "months", from: "2026-11-12", to: "2026-12-11", notes: {}, scores: { time: { value: 50 } } }, // no notes: left out
+    ]);
+    expect(diary.map((d) => d.key)).toEqual(["2026-12-22", "2026-12-20", "weeks:2026-12-17", "years:2026-03-12"]);
+    expect(diary.find((d) => d.key === "weeks:2026-12-17")?.period).toEqual({ unit: "weeks", from: "2026-12-17", to: "2026-12-23", avg: 70 });
+    expect(filterDiary(diary, { from: "2026-12-21", to: "2026-12-21" }).map((d) => d.key)).toEqual(["weeks:2026-12-17", "years:2026-03-12"]);
+  });
+});
+
 describe("filterDiary", () => {
   const diary = buildDiary(entries);
 

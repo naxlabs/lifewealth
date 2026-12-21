@@ -6,10 +6,12 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { LifeGrid, LifeLegend } from "@/components/LifeGrid";
 import { LifeSetup, type LifeSetupValues } from "@/components/LifeSetup";
 import { scoresOf } from "@/db/entries";
-import { useDb, useEntries, useSettings } from "@/db/hooks";
+import { useDb, useEntries, usePeriods, useSettings } from "@/db/hooks";
 import { updateSettings } from "@/db/settings";
 import { formatDay } from "@/domain/dates";
-import { boxAverages, boxRange, lifeStats, type LifeUnit } from "@/domain/life";
+import { boxRange, boxShades, lifeStats, type LifeUnit } from "@/domain/life";
+import { PeriodEditorSheet } from "@/components/PeriodEditorSheet";
+import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { levelLabel, scoreToLevel } from "@/domain/levels";
 import { dayScore } from "@/domain/scoring";
 import { levelFill } from "@/lib/colors";
@@ -33,6 +35,8 @@ export function LifeScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [boxEditor, setBoxEditor] = useState<number | null>(null);
+  const { data: periods } = usePeriods();
 
   const save = (values: LifeSetupValues) => {
     if (!db) return;
@@ -47,7 +51,8 @@ export function LifeScreen() {
 
   const birth = settings.birthDate;
   const days = useMemo(() => (entries ?? []).map((e) => ({ date: e.date, score: dayScore(scoresOf(e)) })), [entries]);
-  const tracked = useMemo(() => (birth ? boxAverages(unit, birth, days) : new Map()), [unit, birth, days]);
+  // Box colours: your rating of the period, otherwise the average of tracked days.
+  const tracked = useMemo(() => (birth ? boxShades(unit, birth, days, periods ?? []) : new Map()), [unit, birth, days, periods]);
 
   if (loading || !db) return <div className="pt-2 text-muted">Loading…</div>;
 
@@ -190,7 +195,10 @@ export function LifeScreen() {
           current={stats.current}
           tracked={showTracked ? tracked : null}
           selected={focus}
-          onSelect={setSelected}
+          onSelect={(i) => {
+            setSelected(i);
+            setBoxEditor(i);
+          }}
           label={`Life in ${unit}: ${number.format(stats.lived)} of ${number.format(stats.total)} ${unit} lived, ${stats.percent} percent.`}
         />
       </div>
@@ -209,8 +217,9 @@ export function LifeScreen() {
           {detail.t ? (
             <p className="mt-1 flex items-center gap-2 text-sm">
               <span className="size-3 rounded-sm border border-line" style={{ background: levelFill(scoreToLevel(detail.t.avg)) }} />
-              Average day score {detail.t.avg} ({levelLabel(detail.t.avg)}) from {detail.t.days} tracked{" "}
-              {detail.t.days === 1 ? "day" : "days"}
+              {detail.t.rated
+                ? `Your rating: average ${detail.t.avg} (${levelLabel(detail.t.avg)})`
+                : `Average day score ${detail.t.avg} (${levelLabel(detail.t.avg)}) from ${detail.t.days} tracked ${detail.t.days === 1 ? "day" : "days"}`}
             </p>
           ) : (
             focus <= stats.current && <p className="mt-1 text-sm text-muted">No tracked days in this {meta.singular}.</p>
@@ -223,11 +232,50 @@ export function LifeScreen() {
               Read {detail.notes} diary {detail.notes === 1 ? "note" : "notes"} from this {meta.singular}
             </Link>
           )}
+          {/* Keyboard-friendly way to move between boxes and open the editor */}
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelected(Math.max(0, focus - 1))}
+              disabled={focus <= 0}
+              className="grid size-11 place-items-center rounded-full border border-line disabled:opacity-30"
+              aria-label={`Previous ${meta.singular}`}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              type="button"
+              onClick={() => setBoxEditor(focus)}
+              className="h-11 flex-1 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-fg"
+            >
+              Open this {meta.singular}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelected(Math.min(stats.total - 1, focus + 1))}
+              disabled={focus >= stats.total - 1}
+              className="grid size-11 place-items-center rounded-full border border-line disabled:opacity-30"
+              aria-label={`Next ${meta.singular}`}
+            >
+              <ChevronRight />
+            </button>
+          </div>
         </div>
       )}
 
+      {boxEditor !== null && (
+        <PeriodEditorSheet
+          open
+          onClose={() => setBoxEditor(null)}
+          unit={unit}
+          index={boxEditor}
+          birth={birth}
+          today={today}
+        />
+      )}
+
       <label className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-line px-4 py-2">
-        <span className="text-sm">Colour tracked {unit} by day score</span>
+        <span className="text-sm">Colour {unit} by your ratings and tracked days</span>
         <input
           type="checkbox"
           checked={showTracked}

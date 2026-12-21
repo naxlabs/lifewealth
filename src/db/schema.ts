@@ -31,6 +31,32 @@ export const EntryDocSchema = z.object({
 
 export type EntryDoc = z.infer<typeof EntryDocSchema>;
 
+/**
+ * Your own rating of a whole week, month or year of life (from the Life
+ * calendar), with notes and links. Keyed by unit and start date, not by box
+ * number, so it stays attached to the right dates if the birth date changes.
+ */
+export const PeriodUnitSchema = z.enum(["weeks", "months", "years"]);
+
+export const PeriodDocSchema = z.object({
+  _id: z.string().regex(/^period:(weeks|months|years):\d{4}-\d{2}-\d{2}$/),
+  _rev: z.string().optional(),
+  type: z.literal("period"),
+  unit: PeriodUnitSchema,
+  from: z.string().refine(isDateKey, "Invalid date"),
+  to: z.string().refine(isDateKey, "Invalid date"),
+  scores: z.partialRecord(dimensionEnum, ScoreValueSchema),
+  notes: z.partialRecord(dimensionEnum, z.string().max(NOTE_MAX)),
+  /** Note on the whole period. */
+  note: z.string().max(NOTE_MAX * 4).optional(),
+  links: z.array(z.url({ protocol: /^https$/ }).max(MAX_LINK_LENGTH)).max(MAX_LINKS_PER_DAY).optional(),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  schemaVersion: z.literal(SCHEMA_VERSION),
+});
+
+export type PeriodDoc = z.infer<typeof PeriodDocSchema>;
+
 export const ThemeSchema = z.enum(["system", "light", "dark"]);
 export type Theme = z.infer<typeof ThemeSchema>;
 
@@ -63,6 +89,7 @@ export const BackupSchema = z.object({
   exportedAt: z.string(),
   settings: SettingsDocSchema.omit({ _rev: true }).optional(),
   entries: z.array(EntryDocSchema.omit({ _rev: true })),
+  periods: z.array(PeriodDocSchema.omit({ _rev: true })).optional(),
 });
 
 export type Backup = z.infer<typeof BackupSchema>;

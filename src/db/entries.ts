@@ -5,6 +5,7 @@ import { normalizeScore } from "@/domain/levels";
 import { mergeEntries } from "@/domain/merge";
 import type { Scores } from "@/domain/scoring";
 import { EntryDocSchema, NOTE_MAX, SCHEMA_VERSION, type EntryDoc } from "./schema";
+import { serialized } from "./queue";
 import { isConflict, isNotFound, type Db } from "./types";
 
 const MAX_RETRIES = 5;
@@ -73,19 +74,8 @@ export function updateEntry(
   mutate: (draft: EntryDoc) => void,
   now: number = Date.now(),
 ): Promise<EntryDoc> {
-  // Writes to the same day run one after another, in the order they were made,
-  // so quick successive changes (arrow keys, dragging) never land out of order.
-  const key = `${db.name}:${date}`;
-  const previous = queues.get(key) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(() => writeEntry(db, date, mutate, now));
-  queues.set(key, next);
-  void next.finally(() => {
-    if (queues.get(key) === next) queues.delete(key);
-  }).catch(() => undefined);
-  return next;
+  return serialized(`${db.name}:entry:${date}`, () => writeEntry(db, date, mutate, now));
 }
-
-const queues = new Map<string, Promise<unknown>>();
 
 async function writeEntry(db: Db, date: DateKey, mutate: (draft: EntryDoc) => void, now: number): Promise<EntryDoc> {
   for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {

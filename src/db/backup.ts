@@ -2,6 +2,7 @@ import { DIMENSIONS } from "@/domain/dimensions";
 import { mergeEntries } from "@/domain/merge";
 import { dayScore, isFulfilled } from "@/domain/scoring";
 import { listEntries, scoresOf } from "./entries";
+import { listPeriods } from "./periods";
 import { BackupSchema, SettingsDocSchema, type Backup, type EntryDoc } from "./schema";
 import { SETTINGS_ID } from "./settings";
 import { isNotFound, type Db } from "./types";
@@ -27,6 +28,7 @@ export async function exportBackup(db: Db): Promise<Backup> {
     exportedAt: new Date().toISOString(),
     ...(settings ? { settings } : {}),
     entries: entries.map(stripRev),
+    periods: (await listPeriods(db)).map(stripRev),
   };
 }
 
@@ -70,7 +72,7 @@ export async function importBackup(db: Db, raw: unknown, mode: "merge" | "replac
 
   let added = 0;
   let merged = 0;
-  const docs = backup.entries.map((incoming) => {
+  const docs: object[] = backup.entries.map((incoming) => {
     const current = existing.get(incoming._id);
     if (!current) {
       added += 1;
@@ -80,6 +82,21 @@ export async function importBackup(db: Db, raw: unknown, mode: "merge" | "replac
     const next = mode === "merge" ? mergeEntries(current, { ...incoming, _rev: current._rev }) : incoming;
     return { ...next, _rev: current._rev };
   });
+
+  // Period ratings (week, month and year boxes of the Life calendar)
+  const existingPeriods = new Map((await listPeriods(db)).map((p) => [p._id, p]));
+  for (const incoming of backup.periods ?? []) {
+    const current = existingPeriods.get(incoming._id);
+    if (!current) {
+      added += 1;
+      docs.push(incoming);
+      continue;
+    }
+    merged += 1;
+    // Ratings are kept whole: on merge the more recently updated version wins.
+    const next = mode === "merge" && current.updatedAt > incoming.updatedAt ? current : { ...incoming };
+    docs.push({ ...next, _rev: current._rev });
+  }
 
   const results = await db.bulkDocs(docs);
   const failed = results.filter((r) => "error" in r && r.error);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAverages, boxIndex, boxPosition, boxRange, lifeLayout, lifeStats, rowAge } from "./life";
+import { boxAverages, boxIndex, boxPosition, boxRange, boxShades, lifeLayout, lifeStats, rowAge } from "./life";
 
 const birth = "1992-03-12";
 
@@ -92,5 +92,30 @@ describe("boxPosition and rowAge", () => {
     expect(boxPosition("years", 34)).toEqual({ row: 3, col: 4 });
     expect(rowAge("months", 5)).toBe(10);
     expect(rowAge("years", 3)).toBe(30);
+  });
+});
+
+describe("boxShades", () => {
+  it("uses your rating over tracked days, per unit", () => {
+    const days = [{ date: "2026-12-20", score: 40 }];
+    const i = boxIndex("weeks", birth, "2026-12-20");
+    const { from } = boxRange("weeks", birth, i);
+    const shades = boxShades("weeks", birth, days, [
+      { unit: "weeks", from, scores: { health: { value: 80 }, social: { value: 60 } } },
+      { unit: "years", from: "2026-03-12", scores: { health: { value: 10 } } },
+    ]);
+    expect(shades.get(i)).toEqual({ avg: 70, days: 1, rated: true });
+    expect(shades.size).toBe(1);
+  });
+
+  it("colours a long-ago week from a rating alone", () => {
+    const { from } = boxRange("weeks", birth, 300);
+    const shades = boxShades("weeks", birth, [], [{ unit: "weeks", from, scores: { time: { value: 25 } } }]);
+    expect(shades.get(300)).toEqual({ avg: 25, days: 0, rated: true });
+  });
+
+  it("ignores ratings without scores", () => {
+    const shades = boxShades("years", birth, [], [{ unit: "years", from: "2000-03-12", scores: {} }]);
+    expect(shades.size).toBe(0);
   });
 });

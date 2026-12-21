@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { scoresOf } from "@/db/entries";
-import { useEntries, useSettings } from "@/db/hooks";
-import { boxAverages, lifeStats, type LifeUnit } from "@/domain/life";
+import { useEntries, usePeriods, useSettings } from "@/db/hooks";
+import { PeriodEditorSheet } from "./PeriodEditorSheet";
+import { boxShades, lifeStats, type LifeUnit } from "@/domain/life";
 import { dayScore } from "@/domain/scoring";
 import { useToday } from "@/lib/useToday";
 import { LifeGrid, LifeLegend } from "./LifeGrid";
@@ -25,13 +26,15 @@ export function LifeCalendarCard() {
   const { settings, loading } = useSettings();
   const { data: entries } = useEntries("0000-01-01", today);
   const [unit, setUnit] = useState<LifeUnit>("weeks");
+  const [boxEditor, setBoxEditor] = useState<number | null>(null);
+  const { data: periods } = usePeriods();
   const birth = settings.birthDate;
 
   const tracked = useMemo(() => {
-    if (!birth) return new Map<number, { avg: number; days: number }>();
+    if (!birth) return new Map<number, { avg: number; days: number; rated: boolean }>();
     const days = (entries ?? []).map((e) => ({ date: e.date, score: dayScore(scoresOf(e)) }));
-    return boxAverages(unit, birth, days);
-  }, [entries, unit, birth]);
+    return boxShades(unit, birth, days, periods ?? []);
+  }, [entries, unit, birth, periods]);
 
   if (loading) return null;
 
@@ -108,9 +111,14 @@ export function LifeCalendarCard() {
         current={stats.current}
         tracked={tracked}
         selected={null}
+        onSelect={setBoxEditor}
         label={`Life in ${unit}: ${nf.format(stats.lived)} of ${nf.format(stats.total)} ${unit} lived, ${stats.percent} percent.`}
       />
       <LifeLegend singular={meta.singular} showTracked />
+      <p className="text-xs text-muted">Tap a box to see that {meta.singular}: rating, notes, diary and links. Then edit it.</p>
+      {boxEditor !== null && (
+        <PeriodEditorSheet open onClose={() => setBoxEditor(null)} unit={unit} index={boxEditor} birth={birth} today={today} />
+      )}
     </section>
   );
 }

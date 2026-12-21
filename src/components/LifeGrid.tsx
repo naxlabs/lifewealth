@@ -169,7 +169,7 @@ export function LifeLegend({ singular, showTracked }: { singular: string; showTr
           {[1, 2, 3, 4].map((l) => (
             <span key={l} className="size-3 rounded-sm" style={{ background: `var(--level-${l})` }} />
           ))}
-          Tracked (day score)
+          Rated or tracked
         </li>
       )}
       <li className="flex items-center gap-1.5">

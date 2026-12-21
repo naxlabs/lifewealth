@@ -107,12 +107,21 @@ interface ScoreRowProps {
   onNote: (id: DimensionId, text: string) => void;
 }
 
-function ScoreRow({ id, value, note, threshold, onScore, onClear, onNote }: ScoreRowProps) {
+export function ScoreRow({ id, value, note, threshold, onScore, onClear, onNote }: ScoreRowProps) {
   const dim = getDimension(id);
   const [draft, setDraft] = useState<number | undefined>(value);
+  const [editing, setEditing] = useState(false);
+  const [synced, setSynced] = useState(value);
   const timer = useRef<number | undefined>(undefined);
   const pending = useRef<number | undefined>(undefined);
   const labelId = useId();
+
+  // Follow changes made elsewhere (for example "Fill in from tracked days"),
+  // but never while the user is adjusting this row.
+  if (value !== synced) {
+    setSynced(value);
+    if (!editing) setDraft(value);
+  }
 
   // Save at most every 200 ms while dragging, and always flush on close.
   useEffect(
@@ -125,11 +134,13 @@ function ScoreRow({ id, value, note, threshold, onScore, onClear, onNote }: Scor
 
   const change = (next: number, immediate = false) => {
     setDraft(next);
+    setEditing(true);
     pending.current = next;
     window.clearTimeout(timer.current);
     const flush = () => {
       if (pending.current !== undefined) onScore(id, pending.current);
       pending.current = undefined;
+      setEditing(false);
     };
     if (immediate) flush();
     else timer.current = window.setTimeout(flush, 200);
@@ -216,7 +227,7 @@ function ScoreRow({ id, value, note, threshold, onScore, onClear, onNote }: Scor
   );
 }
 
-function NoteField({
+export function NoteField({
   label,
   initial,
   onSave,

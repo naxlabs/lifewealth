@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useId, useMemo, useState } from "react";
 import { scoresOf } from "@/db/entries";
-import { useEntries, useSettings } from "@/db/hooks";
+import { useEntries, usePeriods, useSettings } from "@/db/hooks";
 import type { EntryDoc } from "@/db/schema";
 import { formatDay, isDateKey } from "@/domain/dates";
 import { buildDiary, filterDiary, highlightParts, linkCount, noteCount, type DiaryArea, type DiaryDay } from "@/domain/diary";
@@ -66,7 +66,8 @@ export function DiaryScreen() {
   const to = fromLink ? linkTo : range?.to;
 
   const byDate = useMemo(() => new Map((entries ?? []).map((e) => [e.date, e])), [entries]);
-  const diary = useMemo(() => buildDiary(entries ?? []), [entries]);
+  const { data: periods } = usePeriods();
+  const diary = useMemo(() => buildDiary(entries ?? [], periods ?? []), [entries, periods]);
   const shown = useMemo(
     () => filterDiary(diary, { query: deferredQuery, area, from, to }),
     [diary, deferredQuery, area, from, to],
@@ -229,7 +230,7 @@ export function DiaryScreen() {
           </h2>
           {days.map((day) => (
             <DiaryCard
-              key={day.date}
+              key={day.key}
               day={day}
               entry={byDate.get(day.date)}
               query={deferredQuery}
@@ -272,25 +273,52 @@ function DiaryCard({
   const scores = scoresOf(entry);
   const score = dayScore(scores);
   const fulfilled = isFulfilled(scores, threshold, counted);
+  const headingId = `diary-${day.key.replace(/:/g, "-")}`;
+  const period = day.period;
+  const periodTitle = period
+    ? period.unit === "weeks"
+      ? `Week of ${formatDay(period.from, "d MMMM yyyy")}`
+      : period.unit === "months"
+        ? `Month from ${formatDay(period.from, "d MMMM yyyy")}`
+        : `Year from ${formatDay(period.from, "d MMMM yyyy")}`
+    : "";
 
   return (
-    <article aria-labelledby={`day-${day.date}`} className="rounded-2xl border border-line p-4">
+    <article
+      aria-labelledby={headingId}
+      className={`rounded-2xl border p-4 ${period ? "border-accent/40 bg-accent-soft/40" : "border-line"}`}
+    >
       <header className="mb-2 flex items-start justify-between gap-3">
-        <div>
-          <h3 id={`day-${day.date}`} className="font-semibold">
-            {formatDay(day.date, "EEEE d MMMM")}
-          </h3>
-          <p className={`text-sm ${fulfilled ? "font-medium text-accent" : "text-muted"}`}>
-            {fulfilled ? "Fulfilled" : score === undefined ? "Not scored" : "Not fulfilled"}
-            {score !== undefined && <span className="text-muted"> · day score {score}</span>}
-          </p>
-        </div>
+        {period ? (
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-accent uppercase">
+              {period.unit === "weeks" ? "Week" : period.unit === "months" ? "Month" : "Year"} reflection
+            </p>
+            <h3 id={headingId} className="font-semibold">
+              {periodTitle}
+            </h3>
+            <p className="text-sm text-muted">
+              {formatDay(period.from, "d MMM yyyy")} – {formatDay(period.to, "d MMM yyyy")}
+              {period.avg !== undefined && ` · your rating ${period.avg}`}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <h3 id={headingId} className="font-semibold">
+              {formatDay(day.date, "EEEE d MMMM")}
+            </h3>
+            <p className={`text-sm ${fulfilled ? "font-medium text-accent" : "text-muted"}`}>
+              {fulfilled ? "Fulfilled" : score === undefined ? "Not scored" : "Not fulfilled"}
+              {score !== undefined && <span className="text-muted"> · day score {score}</span>}
+            </p>
+          </div>
+        )}
         <Link
-          href={`/?d=${day.date}`}
+          href={period ? "/life/" : `/?d=${day.date}`}
           className="flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface"
-          aria-label={`Open ${formatDay(day.date, "EEEE d MMMM")} on Today`}
+          aria-label={period ? `Open the Life calendar` : `Open ${formatDay(day.date, "EEEE d MMMM")} on Today`}
         >
-          Open day
+          {period ? "Open in Life" : "Open day"}
         </Link>
       </header>
       <ul className="flex flex-col gap-3">
