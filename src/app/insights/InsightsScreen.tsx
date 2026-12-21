@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ExportPdfSheet } from "@/components/ExportPdfSheet";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { WealthChart } from "@/components/WealthChart";
 import { scoresOf } from "@/db/entries";
@@ -21,6 +22,7 @@ export function InsightsScreen() {
   const { settings } = useSettings();
   const [kind, setKind] = useState<PeriodKind>("week");
   const [offset, setOffset] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   const current = periodRange(kind, today, offset, settings.weekStart);
   const previous = periodRange(kind, today, offset - 1, settings.weekStart);
@@ -85,6 +87,13 @@ export function InsightsScreen() {
         </button>
       </div>
 
+      <ExportPdfSheet
+        open={exporting}
+        onClose={() => setExporting(false)}
+        initialKind={kind === "week" ? "week" : "month"}
+        initialDate={end}
+      />
+
       <WealthChart values={averages} threshold={settings.threshold} label={`Average scores, ${current.label}`} valueCaption="average" />
 
       <section className="grid grid-cols-3 gap-2" aria-label="Summary">
@@ -112,6 +121,14 @@ export function InsightsScreen() {
           })}
         </ul>
       </section>
+
+      <button
+        type="button"
+        onClick={() => setExporting(true)}
+        className="h-12 w-full rounded-xl border border-line bg-surface text-sm font-semibold hover:bg-surface-2"
+      >
+        Export PDF (daily, weekly or monthly)
+      </button>
     </div>
   );
 }

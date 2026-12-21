@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true }, // the default image optimizer needs a server
   reactStrictMode: true,
   poweredByHeader: false,
+  turbopack: {
+    resolveAlias: {
+      // Unused optional jsPDF add-ons; see src/lib/stubs/empty.ts
+      html2canvas: "./src/lib/stubs/empty.ts",
+      canvg: "./src/lib/stubs/empty.ts",
+      dompurify: "./src/lib/stubs/empty.ts",
+    },
+  },
 };
 
 export default nextConfig;

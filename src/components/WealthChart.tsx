@@ -1,16 +1,22 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { DIMENSIONS, type DimensionId } from "@/domain/dimensions";
-import { levelLabel, scoreToLevel } from "@/domain/levels";
+import { levelLabel, normalizeScore, scoreToLevel } from "@/domain/levels";
 import type { Scores } from "@/domain/scoring";
 import { levelFill } from "@/lib/colors";
+import { haptic } from "@/lib/device";
 
 interface WealthChartProps {
   values: Scores;
   threshold: number;
   /** Makes each bar a button (Home). Leave out for read-only charts (Insights). */
   onSelect?: (id: DimensionId) => void;
+  /**
+   * Lets the user adjust a bar directly: drag it up or down, or focus it and
+   * use the arrow keys. Called once per change with the snapped value.
+   */
+  onAdjust?: (id: DimensionId, value: number) => void;
   /** Accessible name of the chart, e.g. "Wealth today". */
   label: string;
   /** Unit shown in the screen-reader table, e.g. "average". */
@@ -39,12 +45,98 @@ function formatValue(value: number): string {
  * Avg threshold line, as in the original notebook sketch. Never auto-scaled,
  * so a short bar always means a low score.
  */
-export function WealthChart({ values, threshold, onSelect, label, valueCaption = "score" }: WealthChartProps) {
+interface Gesture {
+  id: DimensionId;
+  pointerId: number;
+  x: number;
+  y: number;
+  mode: "pending" | "drag" | "swipe";
+}
+
+const KEY_STEPS: Record<string, number> = {
+  ArrowUp: 5,
+  ArrowRight: 5,
+  ArrowDown: -5,
+  ArrowLeft: -5,
+  PageUp: 20,
+  PageDown: -20,
+};
+
+export function WealthChart({ values, threshold, onSelect, onAdjust, label, valueCaption = "score" }: WealthChartProps) {
   const thresholdY = y(threshold);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gesture = useRef<Gesture | null>(null);
+  const [drag, setDrag] = useState<{ id: DimensionId; value: number } | null>(null);
+  // Values set with the keyboard show at once, before the save comes back.
+  const [optimistic, setOptimistic] = useState<{ values: Scores; pending: Partial<Record<DimensionId, number>> }>({
+    values,
+    pending: {},
+  });
+  if (optimistic.values !== values) {
+    // New data from the database: drop pending values it has caught up with.
+    const pending = { ...optimistic.pending };
+    for (const id of Object.keys(pending) as DimensionId[]) if (values[id] === pending[id]) delete pending[id];
+    setOptimistic({ values, pending });
+  }
+  const hintId = useId();
+
+  /** Score under the pointer, snapped to steps of 5. */
+  const scoreAt = (clientY: number): number => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.height === 0) return 0;
+    const svgY = ((clientY - rect.top) / rect.height) * H;
+    return normalizeScore((1 - (svgY - TOP) / PLOT_H) * 100);
+  };
+
+  const onPointerDown = (event: PointerEvent<SVGGElement>, id: DimensionId) => {
+    if (event.button !== 0) return;
+    gesture.current = { id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, mode: "pending" };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onPointerMove = (event: PointerEvent<SVGGElement>) => {
+    const g = gesture.current;
+    if (!g || g.pointerId !== event.pointerId) return;
+    const dx = event.clientX - g.x;
+    const dy = event.clientY - g.y;
+    if (g.mode === "pending") {
+      // Vertical movement adjusts the bar; horizontal is left to the day swipe.
+      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) g.mode = "drag";
+      else if (Math.abs(dx) > 10) g.mode = "swipe";
+    }
+    if (g.mode === "drag") {
+      const next = scoreAt(event.clientY);
+      setDrag((current) => {
+        if (current?.id === g.id && current.value === next) return current;
+        if (scoreToLevel(current?.value) !== scoreToLevel(next)) haptic(6);
+        return { id: g.id, value: next };
+      });
+    }
+  };
+
+  const onPointerUp = (event: PointerEvent<SVGGElement>) => {
+    const g = gesture.current;
+    if (!g || g.pointerId !== event.pointerId) return;
+    gesture.current = null;
+    if (g.mode === "pending") {
+      onSelect?.(g.id); // a tap opens the detailed sheet, as before
+    } else if (g.mode === "drag") {
+      const value = scoreAt(event.clientY);
+      onAdjust?.(g.id, value);
+      haptic();
+    }
+    setDrag(null);
+  };
+
+  const onPointerCancel = () => {
+    gesture.current = null;
+    setDrag(null);
+  };
 
   return (
     <figure className="m-0">
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full select-none"
         role={onSelect ? "group" : "img"}
@@ -60,7 +152,7 @@ export function WealthChart({ values, threshold, onSelect, label, valueCaption =
         </text>
 
         {DIMENSIONS.map((dim, i) => {
-          const value = values[dim.id];
+          const value = drag?.id === dim.id ? drag.value : (optimistic.pending[dim.id] ?? values[dim.id]);
           const cx = LEFT + SLOT * i + SLOT / 2;
           const logged = value !== undefined;
           const below = logged && value < threshold;
@@ -72,21 +164,49 @@ export function WealthChart({ values, threshold, onSelect, label, valueCaption =
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               onSelect?.(dim.id);
+              return;
             }
+            if (!onAdjust) return;
+            const step = KEY_STEPS[event.key];
+            let next: number | undefined;
+            if (step !== undefined) next = normalizeScore((value ?? 0) + step);
+            else if (event.key === "Home") next = 0;
+            else if (event.key === "End") next = 100;
+            if (next === undefined) return;
+            event.preventDefault();
+            setOptimistic((o) => ({ ...o, pending: { ...o.pending, [dim.id]: next } }));
+            onAdjust(dim.id, next);
           };
 
           return (
             <g
               key={dim.id}
-              {...(onSelect
+              {...(onSelect && onAdjust
                 ? {
-                    role: "button",
+                    role: "slider",
                     tabIndex: 0,
-                    "aria-label": `${ariaLabel}. Tap to score.`,
-                    onClick: () => onSelect(dim.id),
+                    "aria-label": dim.label,
+                    "aria-valuemin": 0,
+                    "aria-valuemax": 100,
+                    "aria-valuenow": value,
+                    "aria-valuetext": ariaLabel,
+                    "aria-describedby": hintId,
+                    onPointerDown: (event: PointerEvent<SVGGElement>) => onPointerDown(event, dim.id),
+                    onPointerMove,
+                    onPointerUp,
+                    onPointerCancel,
                     onKeyDown,
+                    style: { touchAction: "none" },
                   }
-                : {})}
+                : onSelect
+                  ? {
+                      role: "button",
+                      tabIndex: 0,
+                      "aria-label": `${ariaLabel}. Tap to score.`,
+                      onClick: () => onSelect(dim.id),
+                      onKeyDown,
+                    }
+                  : {})}
             >
               {onSelect && (
                 <rect
@@ -96,13 +216,12 @@ export function WealthChart({ values, threshold, onSelect, label, valueCaption =
                   width={SLOT - 4}
                   height={PLOT_H + 24 + BOTTOM - 4}
                   rx={10}
-                  fill="transparent"
+                  fill={drag?.id === dim.id ? "var(--surface)" : "transparent"}
                 />
               )}
               {logged ? (
                 <>
                   <rect
-                    key={`${dim.id}-${value}`}
                     className="bar-rect"
                     x={cx - BAR_W / 2}
                     y={y(value)}
@@ -173,6 +292,11 @@ export function WealthChart({ values, threshold, onSelect, label, valueCaption =
         </text>
       </svg>
 
+      {onAdjust && (
+        <p id={hintId} className="sr-only">
+          Use the up and down arrow keys to change the score in steps of 5, or press Enter for details and notes.
+        </p>
+      )}
       <table className="sr-only">
         <caption>{label}</caption>
         <thead>

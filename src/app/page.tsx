@@ -3,13 +3,16 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useRef, useState, type TouchEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
+import { ExportPdfSheet } from "@/components/ExportPdfSheet";
+import { InstallBanner } from "@/components/InstallPrompt";
+import { LifeCalendarCard } from "@/components/LifeCalendarCard";
 import { ChevronLeft, ChevronRight, CheckIcon } from "@/components/Icons";
 import { Onboarding } from "@/components/Onboarding";
 import { ScoreSheet } from "@/components/ScoreSheet";
 import { WealthChart } from "@/components/WealthChart";
 import { WeekStrip } from "@/components/WeekStrip";
 import { clearScore, scoresOf, setNote, setScore } from "@/db/entries";
-import { useDb, useEntries, useEntry, useSettings } from "@/db/hooks";
+import { useDb, useEntries, useEntry, useLiveQuery, useSettings } from "@/db/hooks";
 import { updateSettings } from "@/db/settings";
 import { daysBetween, formatDay, isDateKey, rangeKeys, shiftKey, type DateKey } from "@/domain/dates";
 import type { DimensionId } from "@/domain/dimensions";
@@ -41,9 +44,14 @@ function Home() {
   const { data: entry } = useEntry(date);
   const weekFrom = shiftKey(today, -(BACKFILL_DAYS - 1));
   const { data: weekEntries } = useEntries(weekFrom, today);
+  const { data: loggedDays } = useLiveQuery("logged-days", async (instance) => {
+    const res = await instance.allDocs({ startkey: "entry:", endkey: "entry:\uffff" });
+    return res.rows.length;
+  });
 
   const [sheet, setSheet] = useState<DimensionId | "all" | null>(null);
   const [readOnlyNotice, setReadOnlyNotice] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const age = daysBetween(date, today);
   const editable = age >= 0 && age < BACKFILL_DAYS;
@@ -118,8 +126,10 @@ function Home() {
             threshold={settings.threshold}
             label={`Wealth on ${formatDay(date, "EEEE d MMMM")}`}
             onSelect={open}
+            onAdjust={editable ? onScore : undefined}
           />
         )}
+        {editable && <p className="mt-1 text-center text-xs text-muted">Drag a bar up or down to adjust · tap it for notes</p>}
       </section>
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-8 lg:pt-6">
@@ -153,7 +163,21 @@ function Home() {
         counted={settings.counted}
         onSelect={setPicked}
       />
+      <InstallBanner engaged={(loggedDays ?? 0) >= 3 || status.fulfilled} />
+      <button
+        type="button"
+        onClick={() => setExporting(true)}
+        className="h-11 self-center rounded-lg px-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
+      >
+        Export PDF
+      </button>
       </div>
+
+      <div className="lg:col-span-2 lg:max-w-xl">
+        <LifeCalendarCard />
+      </div>
+
+      <ExportPdfSheet open={exporting} onClose={() => setExporting(false)} initialKind="day" initialDate={date} />
 
       <ScoreSheet
         open={sheet !== null}

@@ -146,3 +146,44 @@ describe("backup", () => {
     );
   });
 });
+
+describe("life calendar settings", () => {
+  it("defaults to 90 years and stores a birth date", async () => {
+    expect((await getSettings(db)).lifeYears).toBe(90);
+    await updateSettings(db, { birthDate: "1992-03-12", lifeYears: 85 });
+    const settings = await getSettings(db);
+    expect(settings.birthDate).toBe("1992-03-12");
+    expect(settings.lifeYears).toBe(85);
+  });
+
+  it("reads settings saved before the life calendar existed", async () => {
+    await db.put({
+      _id: "settings:user",
+      type: "settings",
+      displayName: "Alex",
+      threshold: 50,
+      weekStart: 1,
+      theme: "system",
+      counted: ["financial", "social", "time", "health", "spiritual"],
+      onboarded: true,
+      updatedAt: 1,
+      schemaVersion: 1,
+    });
+    const settings = await getSettings(db);
+    expect(settings.displayName).toBe("Alex");
+    expect(settings.lifeYears).toBe(90);
+    expect(settings.birthDate).toBeUndefined();
+  });
+
+  it("rejects an invalid birth date", async () => {
+    await expect(updateSettings(db, { birthDate: "1992-02-30" })).rejects.toThrow();
+  });
+});
+
+describe("write ordering", () => {
+  it("applies quick successive changes to one area in order", async () => {
+    const writes = [95, 80, 75, 60].map((v, i) => setScore(db, "2026-12-22", "financial", v, 1000 + i));
+    await Promise.all(writes);
+    expect(scoresOf(await getEntry(db, "2026-12-22")).financial).toBe(60);
+  });
+});

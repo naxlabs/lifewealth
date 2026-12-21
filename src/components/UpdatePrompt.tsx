@@ -1,20 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Serwist } from "@serwist/window";
+import { Brand } from "./Brand";
+
+const CHECK_EVERY_MS = 60 * 60 * 1000; // look for a new version every hour while open
 
 /**
- * Registers the service worker (production builds only) and shows a small
- * "New version available" toast instead of swapping code under the user.
+ * Registers the service worker (production builds only) and, when a new
+ * version has downloaded, asks the user in a modal whether to update now.
+ * - Never interrupts: the modal waits until no other sheet or dialog is open.
+ * - "Later" keeps the current version; the modal comes back on the next visit.
+ * - Updating only reloads after the user agrees, never on first install.
  */
 export function UpdatePrompt() {
   const [waiting, setWaiting] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const swRef = useRef<Serwist | null>(null);
   const reloadRequested = useRef(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descId = useId();
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     let cancelled = false;
+    let timer: number | undefined;
+    const check = () => {
+      if (document.visibilityState === "visible") void swRef.current?.update();
+    };
 
     import("@serwist/window").then(({ Serwist }) => {
       if (cancelled) return;
@@ -26,31 +41,91 @@ export function UpdatePrompt() {
         if (reloadRequested.current) window.location.reload();
       });
       void sw.register();
+      timer = window.setInterval(check, CHECK_EVERY_MS);
+      document.addEventListener("visibilitychange", check);
     });
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
     };
   }, []);
 
-  if (!waiting) return null;
+  // Show the modal once nothing else is open, so an update never interrupts scoring.
+  useEffect(() => {
+    if (!waiting || open) return;
+    const tryOpen = () => {
+      const busy = Array.from(document.querySelectorAll("dialog[open]")).some((d) => d !== dialogRef.current);
+      if (!busy) setOpen(true);
+    };
+    tryOpen();
+    const timer = window.setInterval(tryOpen, 1500);
+    return () => window.clearInterval(timer);
+  }, [waiting, open]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  const later = () => {
+    setOpen(false);
+    setWaiting(false); // ask again on the next visit
+  };
+
+  const update = () => {
+    setUpdating(true);
+    reloadRequested.current = true;
+    swRef.current?.messageSkipWaiting();
+    // Fallback if the new worker takes over without a controlling event.
+    window.setTimeout(() => window.location.reload(), 4000);
+  };
 
   return (
-    <div
-      role="status"
-      className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-surface p-3 pl-4 shadow-lg lg:bottom-6"
+    <dialog
+      ref={dialogRef}
+      className="sheet"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!updating) later();
+      }}
     >
-      <p className="flex-1 text-sm">A new version is available.</p>
-      <button
-        type="button"
-        onClick={() => {
-          reloadRequested.current = true;
-          swRef.current?.messageSkipWaiting();
-        }}
-        className="h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-fg"
-      >
-        Reload
-      </button>
-    </div>
+      <div className="flex flex-col gap-4 px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <Brand />
+        <div>
+          <h2 id={titleId} className="text-lg font-semibold">
+            Update available
+          </h2>
+          <p id={descId} className="mt-1 text-muted">
+            A new version of LifeWealth is ready. Update now to get the latest features and fixes. It only takes a moment,
+            and your scores stay safely on this device.
+          </p>
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={later}
+            disabled={updating}
+            className="h-12 rounded-xl border border-line px-5 font-medium hover:bg-surface disabled:opacity-50"
+          >
+            Later
+          </button>
+          <button
+            type="button"
+            onClick={update}
+            disabled={updating}
+            autoFocus
+            className="h-12 rounded-xl bg-accent px-6 font-semibold text-accent-fg disabled:opacity-70"
+          >
+            {updating ? "Updating…" : "Update now"}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }

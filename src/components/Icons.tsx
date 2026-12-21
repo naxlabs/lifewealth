@@ -88,3 +88,12 @@ export function CloseIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function LifeIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" />
+      <path d="M10 18h4" />
+    </svg>
+  );
+}

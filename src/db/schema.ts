@@ -41,6 +41,9 @@ export const SettingsDocSchema = z.object({
   theme: ThemeSchema,
   counted: z.array(dimensionEnum).min(1),
   onboarded: z.boolean(),
+  /** Life calendar: optional, stays on this device unless the user exports it. */
+  birthDate: z.string().refine(isDateKey, "Invalid date").optional(),
+  lifeYears: z.number().int().min(1).max(120).default(90),
   updatedAt: z.number().int().nonnegative(),
   schemaVersion: z.literal(SCHEMA_VERSION),
 });

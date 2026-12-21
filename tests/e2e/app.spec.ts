@@ -43,12 +43,42 @@ test("scoring updates the chart and the fulfilled status", async ({ page }) => {
 test("tapping a bar opens that area only", async ({ page }) => {
   await page.goto("/");
   await finishOnboarding(page);
-  await page.getByRole("button", { name: /^Health, not scored yet/ }).click();
+  await page.getByRole("slider", { name: "Health", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Health" });
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: "80", exact: true }).click();
   await sheet.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: /^Health, 80 of 100, Thriving/ })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Health", exact: true })).toHaveAttribute("aria-valuenow", "80");
+});
+
+test("bars adjust directly by dragging and with the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await finishOnboarding(page);
+  const bar = page.getByRole("slider", { name: "Financial", exact: true });
+
+  // Keyboard: focus the bar and use the arrow keys (steps of 5).
+  await bar.focus();
+  await page.keyboard.press("End");
+  await expect(bar).toHaveAttribute("aria-valuenow", "100");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("PageDown");
+  await expect(bar).toHaveAttribute("aria-valuenow", "75");
+
+  // Pointer: drag the Social bar to about a third of the chart height.
+  const social = page.getByRole("slider", { name: "Social", exact: true });
+  const chart = page.getByRole("group", { name: /^Wealth on/ });
+  const box = (await chart.boundingBox())!;
+  const col = (await social.boundingBox())!;
+  const x = col.x + col.width / 2;
+  // plot area: 30..238 of 292 viewBox units
+  const yFor = (score: number) => box.y + ((30 + (1 - score / 100) * 208) / 292) * box.height;
+  await page.mouse.move(x, yFor(5));
+  await page.mouse.down();
+  await page.mouse.move(x, yFor(20), { steps: 4 });
+  await page.mouse.move(x, yFor(35), { steps: 4 });
+  await page.mouse.up();
+  await expect(social).toHaveAttribute("aria-valuenow", "35");
+  await expect(page.getByRole("dialog")).toHaveCount(0); // a drag does not open the sheet
 });
 
 test("heatmap counts fulfilled days and opens day details", async ({ page }) => {
@@ -77,4 +107,72 @@ test("works offline after the first visit", async ({ page, context, browserName 
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
   await page.goto("/settings/");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
+
+test("exports daily, weekly and monthly PDFs", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones use the share sheet; the download path is checked on desktop");
+  await page.goto("/");
+  await finishOnboarding(page);
+  await scoreDay(page, { Financial: 90, Social: 35, Time: 30, Health: 25, "Spiritual fulfillment": 55 });
+  await page.getByRole("button", { name: "Export PDF", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Export PDF" });
+  for (const [label, pattern] of [
+    ["Daily", /^lifewealth-day-\d{4}-\d{2}-\d{2}\.pdf$/],
+    ["Weekly", /^lifewealth-week-\d{4}-\d{2}-\d{2}\.pdf$/],
+    ["Monthly", /^lifewealth-month-\d{4}-\d{2}\.pdf$/],
+  ] as const) {
+    if (!(await sheet.isVisible())) await page.getByRole("button", { name: "Export PDF", exact: true }).click();
+    await sheet.getByRole("radio", { name: label }).click();
+    const download = page.waitForEvent("download");
+    await sheet.getByRole("button", { name: "Create PDF" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(pattern);
+    const path = await file.path();
+    const head = (await import("node:fs")).readFileSync(path!).subarray(0, 5).toString();
+    expect(head).toBe("%PDF-");
+  }
+});
+
+test("life calendar: setup, perspectives and PDF", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await finishOnboarding(page);
+  // Home offers the life calendar before it is set up.
+  await expect(page.getByRole("link", { name: "Set up life calendar" })).toBeVisible();
+  await page.getByRole("link", { name: "Life", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your life in weeks" })).toBeVisible();
+  await page.getByLabel("Date of birth").fill("1992-03-12");
+  await page.getByRole("button", { name: "90", exact: true }).click();
+  await page.getByRole("button", { name: "Show my life" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A 90-Year Human Life in Weeks");
+  await expect(page.getByRole("img", { name: /^Life in weeks: .* of 4,680 weeks lived/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Months" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A 90-Year Human Life in Months");
+  await page.getByRole("tab", { name: "Years" }).click();
+  await expect(page.getByRole("img", { name: /^Life in years: \d+ of 90 years lived/ })).toBeVisible();
+
+  // Settings persist across reloads.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A 90-Year Human Life in Weeks");
+
+  // The same calendar is visible on Home, with its own perspective switch.
+  await page.getByRole("link", { name: "Today" }).click();
+  const card = page.getByRole("region", { name: /^A 90-Year Life in / });
+  await expect(card).toHaveAccessibleName("A 90-Year Life in Weeks");
+  await expect(card.getByRole("img", { name: /of 4,680 weeks lived/ })).toBeVisible();
+  await card.getByRole("tab", { name: "Years" }).click();
+  await expect(card.getByRole("img", { name: /of 90 years lived/ })).toBeVisible();
+  await page.getByRole("link", { name: "Life", exact: true }).click();
+
+  if (!isMobile) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export Life in Weeks (PDF)" }).click();
+    expect((await download).suggestedFilename()).toBe("lifewealth-life-in-weeks.pdf");
+  }
+});
+
+test("settings offers installing the app", async ({ page }) => {
+  await page.goto("/settings/");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Install app" })).toBeVisible();
 });

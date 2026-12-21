@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { HeatmapIcon, InsightsIcon, SettingsIcon, TodayIcon } from "./Icons";
+import { Brand } from "./Brand";
+import { HeatmapIcon, InsightsIcon, LifeIcon, SettingsIcon, TodayIcon } from "./Icons";
 
 const TABS: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { href: "/", label: "Today", Icon: TodayIcon },
   { href: "/heatmap/", label: "Heatmap", Icon: HeatmapIcon },
+  { href: "/life/", label: "Life", Icon: LifeIcon },
   { href: "/insights/", label: "Insights", Icon: InsightsIcon },
   { href: "/settings/", label: "Settings", Icon: SettingsIcon },
 ];
@@ -23,7 +25,7 @@ export function Nav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-y-0 lg:right-auto lg:w-60 lg:border-t-0 lg:border-r lg:pb-0"
     >
-      <p className="hidden px-6 pt-8 pb-6 text-lg font-bold lg:block">LifeWealth</p>
+      <Brand className="hidden px-5 pt-7 pb-6 lg:flex" />
       <ul className="mx-auto flex max-w-lg justify-around lg:mx-0 lg:max-w-none lg:flex-col lg:gap-1 lg:px-3">
         {TABS.map(({ href, label, Icon }) => {
           const active = normalize(href) === pathname;

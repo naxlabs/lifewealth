@@ -1,8 +1,13 @@
 # LifeWealth
 
+**Live:** https://lifewealth.naxlabs.org · by [NAXLabs](https://naxlabs.org)
+
 An offline-first PWA for scoring the five kinds of wealth every day (Financial, Social, Time, Health, Spiritual fulfillment) from 0 to 100, and seeing at a glance whether you lived a balanced, fulfilled day.
 
-- **Home: Wealth (Name · Today)** — five bars on a fixed 0–100 scale against a dashed **Avg** threshold line. Tap a bar or **Score your day** to score.
+- **Home: Wealth (Name · Today)** — five bars on a fixed 0–100 scale against a dashed **Avg** threshold line. Drag a bar up or down (or focus it and use the arrow keys) to adjust it directly; tap it or **Score your day** for the scoring sheet and notes. Your life calendar is shown below.
+- **Life** — a 90-year (or your own) life in weeks, months or years, set up from your date of birth. Lived boxes fill in, the current one is red, and tracked weeks take the colour of your day scores.
+- **PDF export** — daily, weekly and monthly reports, and Life in Weeks/Months/Years, created on the device (works offline). On phones they open the share sheet.
+- **Installable PWA** — a custom install prompt after you have used the app a few days (iOS gets Add to Home Screen steps), plus **Settings → Install app**. New versions show an **Update available** modal; nothing reloads without your OK.
 - **Heatmap** — a GitHub-style year grid, filtered by All, Fulfilled or one area, with streaks.
 - **Insights** — week, month and year averages, balance index and change against the previous period.
 - **Settings** — name, Avg threshold, week start, theme, JSON/CSV export and import.
@@ -19,7 +24,8 @@ A day is **fulfilled** when every area is scored and none is below the threshold
 | Validation | Zod |
 | Offline | Serwist service worker that precaches every exported file |
 | Tests | Vitest (domain + repositories with an in-memory PouchDB), Playwright (phone + desktop, offline) |
-| Hosting | Cloudflare Workers static assets |
+| PDF | jsPDF, loaded on demand; vector charts drawn with its primitives |
+| Hosting | Cloudflare Workers static assets — https://lifewealth.naxlabs.org |
 
 ## Getting started
 
@@ -45,15 +51,17 @@ npm run deploy       # build and deploy to Cloudflare Workers
 
 ```text
 src/
-  app/          routes: / (Home), /heatmap, /insights, /settings, manifest
+  app/          routes: / (Home), /heatmap, /life, /insights, /settings, manifest, robots, sitemap
   components/   WealthChart, ScoreSheet, BottomSheet, HeatmapGrid, Nav, ...
   domain/       pure rules: levels, scoring, aggregates, streaks, merge (unit tested)
   db/           PouchDB client, repositories, live hooks, backup (unit tested)
-  lib/          colours, device helpers, useToday
+  lib/          colours, device helpers, install prompt, PDF reports (lib/pdf), useToday
   sw.ts         service worker source
 scripts/build-sw.mjs   bundles sw.ts and injects the precache manifest of out/
 tests/e2e/             Playwright specs
 public/_headers        cache + security headers for Cloudflare
+public/brand/          NAXLabs logo (light and dark lettering)
+public/screenshots/    screenshots for the install dialog (not precached)
 wrangler.jsonc         Cloudflare Workers static assets config
 ```
 

@@ -6,6 +6,8 @@ import { listEntries } from "@/db/entries";
 import { useDb, useSettings } from "@/db/hooks";
 import type { Theme } from "@/db/schema";
 import { updateSettings } from "@/db/settings";
+import { Brand } from "@/components/Brand";
+import { InstallSettingsRow } from "@/components/InstallPrompt";
 import { todayKey } from "@/domain/dates";
 import { downloadFile, isStoragePersisted, requestPersistentStorage } from "@/lib/device";
 
@@ -109,6 +111,10 @@ export function SettingsScreen() {
         </select>
       </Section>
 
+      <Section title="App">
+        <InstallSettingsRow />
+      </Section>
+
       <Section title="Your data">
         <p className="mb-3 text-sm text-muted">
           Everything stays on this device. Export a backup now and then; browsers can clear data from sites that are not
@@ -149,7 +155,10 @@ export function SettingsScreen() {
         </div>
       </Section>
 
-      <p className="text-center text-xs text-muted">LifeWealth 0.1.0 · works offline · no tracking</p>
+      <div className="flex flex-col items-center gap-3 pt-2">
+        <Brand />
+        <p className="text-center text-xs text-muted">LifeWealth 0.2.0 · works offline · no tracking</p>
+      </div>
     </div>
   );
 }

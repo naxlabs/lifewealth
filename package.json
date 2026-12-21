@@ -1,6 +1,6 @@
 {
   "name": "lifewealth-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Offline-first PWA to score the five types of wealth every day and see your balance over time.",
   "type": "module",
@@ -23,6 +23,7 @@
   "dependencies": {
     "@serwist/window": "^9.6.0",
     "date-fns": "^4.4.0",
+    "jspdf": "^4.2.1",
     "next": "16.5.3",
     "pouchdb-browser": "^9.0.0",
     "react": "19.3.1",

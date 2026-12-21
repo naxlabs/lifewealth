@@ -25,7 +25,8 @@ const { count, size, warnings } = await injectManifest({
   swDest: "out/sw.js",
   globDirectory: "out",
   globPatterns: ["**/*.{html,txt,js,css,svg,png,ico,webmanifest,json}"],
-  globIgnores: ["sw.js", "_headers", "**/*.map"],
+  // Install-dialog screenshots and the social preview image are never needed offline.
+  globIgnores: ["sw.js", "_headers", "**/*.map", "screenshots/**", "og.png"],
   // Hashed Next.js assets never change, so their URL is their revision.
   dontCacheBustURLsMatching: /^_next\/static\//,
   maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

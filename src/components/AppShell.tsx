@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useSettings } from "@/db/hooks";
+import "@/lib/install"; // start listening for the install event as early as possible
 import { Nav } from "./Nav";
 import { UpdatePrompt } from "./UpdatePrompt";
 
