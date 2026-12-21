@@ -8,6 +8,7 @@ import type { Theme } from "@/db/schema";
 import { updateSettings } from "@/db/settings";
 import { Brand } from "@/components/Brand";
 import { InstallSettingsRow } from "@/components/InstallPrompt";
+import { PrivacyPromise } from "@/components/PrivacyPromise";
 import { todayKey } from "@/domain/dates";
 import { downloadFile, isStoragePersisted, requestPersistentStorage } from "@/lib/device";
 
@@ -116,6 +117,9 @@ export function SettingsScreen() {
       </Section>
 
       <Section title="Your data">
+        <div className="mb-4">
+          <PrivacyPromise compact />
+        </div>
         <p className="mb-3 text-sm text-muted">
           Everything stays on this device. Export a backup now and then; browsers can clear data from sites that are not
           installed.

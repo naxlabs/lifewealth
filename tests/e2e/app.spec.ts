@@ -21,6 +21,12 @@ async function scoreDay(page: Page, scores: Record<string, number>) {
 
 test("first run shows the Wealth today chart and onboarding", async ({ page }) => {
   await page.goto("/");
+  // The privacy promise is the first thing a new visitor sees.
+  const privacy = page.getByRole("dialog").getByRole("region", { name: "Your privacy" });
+  for (const point of ["No login", "Local data", "Privacy first", "No server"]) {
+    await expect(privacy.getByText(point, { exact: true })).toBeVisible();
+  }
+  await expect(privacy.getByText("Everything runs on your phone.")).toBeVisible();
   await finishOnboarding(page);
   await expect(page.getByText("Not scored yet · tap Score your day")).toBeVisible();
   await expect(page.getByRole("group", { name: /^Wealth on/ })).toBeVisible();
@@ -175,4 +181,10 @@ test("settings offers installing the app", async ({ page }) => {
   await page.goto("/settings/");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Install app" })).toBeVisible();
+});
+
+test("privacy page explains how data is handled", async ({ page }) => {
+  await page.goto("/privacy/");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What we never do" })).toBeVisible();
 });

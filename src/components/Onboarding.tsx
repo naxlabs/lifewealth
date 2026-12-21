@@ -7,6 +7,7 @@ import { DEFAULT_THRESHOLD } from "@/domain/scoring";
 import { levelFill } from "@/lib/colors";
 import { BottomSheet } from "./BottomSheet";
 import { Brand } from "./Brand";
+import { PrivacyPromise } from "./PrivacyPromise";
 
 interface OnboardingProps {
   open: boolean;
@@ -60,6 +61,7 @@ export function Onboarding({ open, onFinish }: OnboardingProps) {
       {step === 0 && (
         <div className="flex flex-col gap-3">
           <Brand size="lg" className="pb-2" />
+          <PrivacyPromise />
           <p className="text-muted">Money is only one of them. Each evening, ask yourself:</p>
           <ul className="flex flex-col gap-2">
             {DIMENSIONS.map((dim) => (
