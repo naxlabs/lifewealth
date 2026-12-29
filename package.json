@@ -1,24 +1,34 @@
 {
-  "name": "lifewealth-app",
-  "version": "0.2.0",
+  "name": "lifewealth",
+  "version": "0.3.0",
   "private": true,
-  "description": "Offline-first PWA to score the five types of wealth every day and see your balance over time.",
+  "description": "Offline-first web app to score your five kinds of wealth every day and see your balance over time.",
+  "license": "Apache-2.0",
+  "author": "NAXLabs (https://naxlabs.org)",
+  "homepage": "https://lifewealth.naxlabs.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naxlabs/lifewealth.git"
+  },
+  "bugs": "https://github.com/naxlabs/lifewealth/issues",
   "type": "module",
   "engines": {
     "node": ">=20.9"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/build-sw.mjs",
+    "build": "next build && node scripts/third-party-notices.mjs && node scripts/build-sw.mjs",
     "start": "npx --yes serve@14 out -l 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.sw.json",
+    "licenses": "node scripts/third-party-notices.mjs --check",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test",
+    "check": "npm run typecheck && npm run lint && npm run licenses && npm run test",
     "preview:cf": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "images": "node scripts/images.mjs"
   },
   "dependencies": {
     "@serwist/window": "^9.6.0",
