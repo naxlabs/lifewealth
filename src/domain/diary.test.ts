@@ -9,7 +9,7 @@ const entries: DiarySource[] = [
   },
   {
     date: "2026-12-22",
-    dayNote: "  Calm day, finished the PRD.  ",
+    dayNote: "  Calm day, finished the report.  ",
     notes: { social: "Called Mum", financial: "Paid the café bill" },
     scores: { social: { value: 60 } },
   },
@@ -21,7 +21,7 @@ describe("buildDiary", () => {
     const diary = buildDiary(entries);
     expect(diary.map((d) => d.date)).toEqual(["2026-12-22", "2026-12-20"]);
     expect(diary[0]!.notes).toEqual([
-      { area: "day", text: "Calm day, finished the PRD." },
+      { area: "day", text: "Calm day, finished the report." },
       { area: "financial", text: "Paid the café bill", score: undefined },
       { area: "social", text: "Called Mum", score: 60 },
     ]);

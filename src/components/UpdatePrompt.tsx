@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { Serwist } from "@serwist/window";
+import { site } from "@/config/site";
 import { Brand } from "./Brand";
 
 const CHECK_EVERY_MS = 60 * 60 * 1000; // look for a new version every hour while open
@@ -102,7 +103,7 @@ export function UpdatePrompt() {
             Update available
           </h2>
           <p id={descId} className="mt-1 text-muted">
-            A new version of LifeWealth is ready. Update now to get the latest features and fixes. It only takes a moment,
+            A new version of {site.name} is ready. Update now to get the latest features and fixes. It only takes a moment,
             and your scores stay safely on this device.
           </p>
         </div>

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import pkg from "./package.json";
 
 /**
  * Offline-first: the whole app is exported as static files (out/), so the
@@ -8,6 +9,7 @@ import type { NextConfig } from "next";
  */
 const nextConfig: NextConfig = {
   output: "export",
+  env: { NEXT_PUBLIC_APP_VERSION: pkg.version }, // shown in Settings
   trailingSlash: true, // out/heatmap/index.html -> /heatmap/
   images: { unoptimized: true }, // the default image optimizer needs a server
   reactStrictMode: true,

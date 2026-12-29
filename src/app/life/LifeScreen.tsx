@@ -11,6 +11,7 @@ import { updateSettings } from "@/db/settings";
 import { formatDay } from "@/domain/dates";
 import { boxRange, boxShades, lifeStats, type LifeUnit } from "@/domain/life";
 import { PeriodEditorSheet } from "@/components/PeriodEditorSheet";
+import { site } from "@/config/site";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { levelLabel, scoreToLevel } from "@/domain/levels";
 import { dayScore } from "@/domain/scoring";
@@ -63,7 +64,7 @@ export function LifeScreen() {
           <h1 className="text-2xl font-bold tracking-tight">Your life in weeks</h1>
           <p className="mt-1 text-muted">
             See your whole life on one page: every week, month or year as a box. Lived boxes fill in, and the weeks you
-            track in LifeWealth take the colour of your day scores.
+            track in {site.name} take the colour of your day scores.
           </p>
         </header>
         <div className="rounded-2xl border border-line p-4">

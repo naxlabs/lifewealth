@@ -2,13 +2,14 @@
 
 /* eslint-disable @next/next/no-img-element -- static export, small local icon */
 import { useState } from "react";
+import { site } from "@/config/site";
 import { dismissInstall, promptInstall, recentlyDismissed, useInstallState } from "@/lib/install";
 import { BottomSheet } from "./BottomSheet";
 
 /** Steps for browsers without an install prompt (iOS share sheet, or the browser menu). */
 export function InstallHelpSheet({ open, onClose, platform }: { open: boolean; onClose: () => void; platform: "ios" | "manual" }) {
   return (
-    <BottomSheet open={open} onClose={onClose} title="Install LifeWealth">
+    <BottomSheet open={open} onClose={onClose} title={`Install ${site.name}`}>
       {platform === "ios" ? (
         <ol className="flex list-decimal flex-col gap-3 pb-2 pl-5">
           <li>
@@ -18,13 +19,13 @@ export function InstallHelpSheet({ open, onClose, platform }: { open: boolean; o
             Scroll down and tap <strong>Add to Home Screen</strong>.
           </li>
           <li>
-            Tap <strong>Add</strong>. LifeWealth opens full screen from your home screen and works offline.
+            Tap <strong>Add</strong>. {site.name} opens full screen from your home screen and works offline.
           </li>
         </ol>
       ) : (
         <div className="flex flex-col gap-3 pb-2">
           <p>
-            In Chrome or Edge, open the browser menu and choose <strong>Install LifeWealth</strong> (or the install icon in
+            In Chrome or Edge, open the browser menu and choose <strong>Install {site.name}</strong> (or the install icon in
             the address bar).
           </p>
           <p className="text-sm text-muted">
@@ -64,7 +65,7 @@ export function InstallBanner({ engaged }: { engaged: boolean }) {
         <aside aria-label="Install the app" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
           <img src="/icons/icon-192.png" alt="" width={44} height={44} className="shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Install LifeWealth</p>
+            <p className="font-semibold">Install {site.name}</p>
             <p className="text-sm text-muted">Open it from your home screen, full screen and offline.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
@@ -100,7 +101,7 @@ export function InstallSettingsRow() {
 
   if (!install.ready) return null;
   if (install.installed) {
-    return <p className="text-sm">LifeWealth is installed on this device. ✓</p>;
+    return <p className="text-sm">{site.name} is installed on this device. ✓</p>;
   }
 
   return (

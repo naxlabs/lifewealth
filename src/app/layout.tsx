@@ -1,29 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
+import { site, siteTitle } from "@/config/site";
 import "./globals.css";
 
-const SITE_URL = "https://lifewealth.naxlabs.org";
 const DESCRIPTION = "Score your five kinds of wealth every day and see whether you lived a balanced, fulfilled day.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: "LifeWealth", template: "%s · LifeWealth" },
+  metadataBase: new URL(site.url),
+  title: { default: site.name, template: `%s · ${site.name}` },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  authors: [{ name: "NAXLabs" }],
-  creator: "NAXLabs",
+  ...(site.maker ? { authors: [{ name: site.maker.name, url: site.maker.url }], creator: site.maker.name } : {}),
   openGraph: {
     type: "website",
-    url: SITE_URL,
-    siteName: "LifeWealth",
-    title: "LifeWealth by NAXLabs",
+    url: site.url,
+    siteName: site.name,
+    title: siteTitle,
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "LifeWealth: five bars against the Avg line" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: `${site.name}: five bars against the Avg line` }],
   },
-  twitter: { card: "summary_large_image", title: "LifeWealth by NAXLabs", description: DESCRIPTION, images: ["/og.png"] },
-  applicationName: "LifeWealth",
-  appleWebApp: { capable: true, title: "LifeWealth", statusBarStyle: "default" },
+  twitter: { card: "summary_large_image", title: siteTitle, description: DESCRIPTION, images: ["/og.png"] },
+  applicationName: site.name,
+  appleWebApp: { capable: true, title: site.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

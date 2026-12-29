@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
+import { site } from "@/config/site";
 
 export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "LifeWealth",
-    short_name: "LifeWealth",
+    name: site.name,
+    short_name: site.name,
     description: "Score your five kinds of wealth every day and see whether you lived a balanced, fulfilled day.",
     start_url: "/",
     scope: "/",
@@ -27,7 +28,7 @@ export default function manifest(): MetadataRoute.Manifest {
     screenshots: [
       { src: "/screenshots/home-narrow.png", sizes: "780x1688", type: "image/png", form_factor: "narrow", label: "Wealth today: five bars against the Avg line" },
       { src: "/screenshots/life-narrow.png", sizes: "780x1688", type: "image/png", form_factor: "narrow", label: "Your life in weeks" },
-      { src: "/screenshots/home-wide.png", sizes: "1280x800", type: "image/png", form_factor: "wide", label: "LifeWealth on desktop" },
+      { src: "/screenshots/home-wide.png", sizes: "1280x800", type: "image/png", form_factor: "wide", label: `${site.name} on desktop` },
     ],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

@@ -1,4 +1,4 @@
-/** The five types of wealth, in the fixed order used everywhere in the UI. */
+/** The five kinds of wealth, in the fixed order used everywhere in the UI. */
 export const DIMENSIONS = [
   { id: "financial", label: "Financial", short: "Fin", hue: 75, prompt: "Did I move my money life forward?" },
   { id: "social", label: "Social", short: "Soc", hue: 350, prompt: "Did I invest in my relationships?" },

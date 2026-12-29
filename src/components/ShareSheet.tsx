@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- preview of a locally generated image (blob URL) */
 import { useEffect, useState } from "react";
+import { site } from "@/config/site";
 import { scoresOf } from "@/db/entries";
 import type { EntryDoc, Settings } from "@/db/schema";
 import { formatDay, type DateKey } from "@/domain/dates";
@@ -11,8 +12,6 @@ import { statusMessage } from "@/domain/status";
 import { downloadBlob } from "@/lib/device";
 import type { ShareFormat, ShareTheme } from "@/lib/shareImage";
 import { BottomSheet } from "./BottomSheet";
-
-const SITE = "https://lifewealth.naxlabs.org";
 
 interface ShareSheetProps {
   open: boolean;
@@ -54,7 +53,7 @@ function ShareBody({ date, isToday, entry, settings }: Omit<ShareSheetProps, "op
   const filename = `lifewealth-${date}-${format}.png`;
 
   const summary = [
-    `My LifeWealth ${isToday ? "today" : `on ${formatDay(date, "EEE d MMM")}`}:`,
+    `My ${site.name} ${isToday ? "today" : `on ${formatDay(date, "EEE d MMM")}`}:`,
     DIMENSIONS.map((d) => `${d.id === "spiritual" ? "Spiritual" : d.label} ${scores[d.id] ?? "-"}`).join(" · "),
     status.fulfilled ? "Fulfilled: every area reached the Avg line." : `${status.met} of ${status.total} at the Avg line${score !== undefined ? `, day score ${score}` : ""}.`,
   ].join("\n");
@@ -88,7 +87,7 @@ function ShareBody({ date, isToday, entry, settings }: Omit<ShareSheetProps, "op
   const shareImage = async () => {
     if (!file) return;
     try {
-      await navigator.share({ files: [file], title: "My LifeWealth", text: `${shareText} ${SITE}` });
+      await navigator.share({ files: [file], title: `My ${site.name}`, text: `${shareText} ${site.url}` });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("Sharing failed. You can download the image instead.");
     }
@@ -125,7 +124,7 @@ function ShareBody({ date, isToday, entry, settings }: Omit<ShareSheetProps, "op
 
   const copyText = async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText} ${SITE}`);
+      await navigator.clipboard.writeText(`${shareText} ${site.url}`);
       setNotice("Copied. Paste it into any app.");
     } catch {
       setNotice("Copying is not allowed in this browser.");
@@ -133,7 +132,7 @@ function ShareBody({ date, isToday, entry, settings }: Omit<ShareSheetProps, "op
   };
 
   const text = encodeURIComponent(shareText);
-  const url = encodeURIComponent(SITE);
+  const url = encodeURIComponent(site.url);
   const intents = [
     { label: "X", href: `https://x.com/intent/post?text=${text}&url=${url}` },
     { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },

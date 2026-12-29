@@ -1,9 +1,9 @@
 import type { jsPDF } from "jspdf";
+import { hostOf, site, siteTitle } from "@/config/site";
 import type { LevelOrEmpty } from "@/domain/levels";
 
 /** A4 portrait, millimetres. */
 export const PAGE = { w: 210, h: 297, margin: 16 } as const;
-export const SITE = "lifewealth.naxlabs.org";
 
 export const INK = "#1f2328";
 export const MUTED = "#59636e";
@@ -23,7 +23,8 @@ export function levelHex(level: LevelOrEmpty): string | null {
 
 export interface Assets {
   icon?: Uint8Array;
-  naxlabs?: Uint8Array;
+  /** The maker's logo for light backgrounds (PNG). */
+  makerLogo?: Uint8Array;
 }
 
 /** Loads the brand images (precached by the service worker, so this works offline). */
@@ -36,8 +37,11 @@ export async function loadAssets(): Promise<Assets> {
       return undefined;
     }
   };
-  const [icon, naxlabs] = await Promise.all([get("/icons/icon-192.png"), get("/brand/naxlabs.png")]);
-  return { icon, naxlabs };
+  const [icon, makerLogo] = await Promise.all([
+    get("/icons/icon-192.png"),
+    site.maker ? get(site.maker.logo.light) : undefined,
+  ]);
+  return { icon, makerLogo };
 }
 
 /** jsPDF's built-in fonts cover Latin-1; replace anything else so text never renders as garbage. */
@@ -52,13 +56,13 @@ export function pdfText(text: string): string {
 export async function createDoc(title: string): Promise<jsPDF> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-  doc.setProperties({ title: pdfText(title), creator: `LifeWealth (${SITE})`, author: "LifeWealth by NAXLabs" });
+  doc.setProperties({ title: pdfText(title), creator: `${site.name} (${hostOf(site.url)})`, author: siteTitle });
   doc.setFont("helvetica", "normal");
   doc.setLineHeightFactor(1.25);
   return doc;
 }
 
-/** App icon, "LifeWealth", the report title and a subtitle. Returns the y where content can start. */
+/** App icon and name, the report title and a subtitle. Returns the y where content can start. */
 export function drawHeader(doc: jsPDF, assets: Assets, title: string, subtitle: string, titleAccent?: string): number {
   const { margin } = PAGE;
   let x = margin;
@@ -66,8 +70,8 @@ export function drawHeader(doc: jsPDF, assets: Assets, title: string, subtitle: 
     doc.addImage(assets.icon, "PNG", margin, margin - 2, 11, 11);
     x += 14;
   }
-  doc.setTextColor(INK).setFont("helvetica", "bold").setFontSize(10).text("LifeWealth", x, margin + 2);
-  doc.setFont("helvetica", "normal").setTextColor(MUTED).setFontSize(8).text(SITE, x, margin + 6.5);
+  doc.setTextColor(INK).setFont("helvetica", "bold").setFontSize(10).text(site.name, x, margin + 2);
+  doc.setFont("helvetica", "normal").setTextColor(MUTED).setFontSize(8).text(hostOf(site.url), x, margin + 6.5);
 
   doc.setTextColor(INK).setFont("helvetica", "bold").setFontSize(20).text(pdfText(title), margin, margin + 22);
   if (titleAccent) {
@@ -79,30 +83,34 @@ export function drawHeader(doc: jsPDF, assets: Assets, title: string, subtitle: 
   return margin + 42;
 }
 
-/** Footer on every page: source, creation date, page numbers and the NAXLabs logo. */
+/** Footer on every page: source, creation date, page numbers and the maker's logo. */
 export function drawFooters(doc: jsPDF, assets: Assets, createdLabel: string): void {
   const pages = doc.getNumberOfPages();
   const { margin, w, h } = PAGE;
+  const { maker } = site;
+  const host = hostOf(site.url);
+  const created = pdfText(`Created with ${site.name} - `);
   for (let i = 1; i <= pages; i += 1) {
     doc.setPage(i);
     const y = h - 10;
     doc.setDrawColor(LINE).setLineWidth(0.2).line(margin, y - 5, w - margin, y - 5);
     doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(MUTED);
-    doc.text(pdfText(`Created with LifeWealth - ${SITE} - ${createdLabel}`), margin, y);
-    doc.link(margin, y - 3, doc.getTextWidth("Created with LifeWealth - ") + doc.getTextWidth(SITE), 4, { url: `https://${SITE}` });
+    doc.text(`${created}${host} - ${pdfText(createdLabel)}`, margin, y);
+    doc.link(margin, y - 3, doc.getTextWidth(created) + doc.getTextWidth(host), 4, { url: site.url });
     doc.text(`Page ${i} of ${pages}`, w / 2 + 18, y, { align: "center" });
-    // NAXLabs logo with its website underneath, both linking to naxlabs.org
+    if (!maker) continue;
+    // The maker's logo with its website underneath, both linking to that website
     const logoH = 4;
-    const logoW = (291 / 48) * logoH;
+    const logoW = (maker.logo.width / maker.logo.height) * logoH;
     const logoX = w - margin - logoW;
-    if (assets.naxlabs) {
+    if (assets.makerLogo) {
       doc.text("by", logoX - 1.5, y - 0.6, { align: "right" });
-      doc.addImage(assets.naxlabs, "PNG", logoX, y - 3.8, logoW, logoH);
+      doc.addImage(assets.makerLogo, "PNG", logoX, y - 3.8, logoW, logoH);
     } else {
-      doc.text("by NAXLabs", w - margin, y - 0.6, { align: "right" });
+      doc.text(pdfText(`by ${maker.name}`), w - margin, y - 0.6, { align: "right" });
     }
-    doc.setFontSize(7).setTextColor(ACCENT_LINK).text("naxlabs.org", w - margin, y + 3, { align: "right" });
-    doc.link(logoX - 5, y - 4, logoW + 5, 8, { url: "https://naxlabs.org" });
+    doc.setFontSize(7).setTextColor(ACCENT_LINK).text(hostOf(maker.url), w - margin, y + 3, { align: "right" });
+    doc.link(logoX - 5, y - 4, logoW + 5, 8, { url: maker.url });
   }
 }
 

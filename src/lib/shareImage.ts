@@ -1,5 +1,6 @@
 "use client";
 
+import { hostOf, site } from "@/config/site";
 import { DIMENSIONS } from "@/domain/dimensions";
 import { scoreToLevel } from "@/domain/levels";
 import type { Scores } from "@/domain/scoring";
@@ -83,7 +84,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, si
 
 /**
  * Draws the day's "Wealth (Name · Today)" card: the five bars against the Avg
- * line, the status, and the LifeWealth and NAXLabs brand. Drawn on the device
+ * line, the status, and the brand of the app and its maker. Drawn on the device
  * with the Canvas API; nothing is uploaded. Notes are never included.
  */
 export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
@@ -96,9 +97,10 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
 
+  const { maker } = site;
   const [icon, logo] = await Promise.all([
     loadImage("/icons/icon-512.png"),
-    loadImage(input.theme === "dark" ? "/brand/naxlabs-dark.png" : "/brand/naxlabs.png"),
+    maker ? loadImage(maker.logo[input.theme]) : null,
   ]);
 
   const pad = 80;
@@ -117,10 +119,10 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
   }
   ctx.fillStyle = c.fg;
   ctx.font = `700 40px ${FONT}`;
-  ctx.fillText("LifeWealth", pad + 96, y - 8);
+  ctx.fillText(site.name, pad + 96, y - 8);
   ctx.fillStyle = c.muted;
   ctx.font = `400 26px ${FONT}`;
-  ctx.fillText("lifewealth.naxlabs.org", pad + 96, y + 26);
+  ctx.fillText(hostOf(site.url), pad + 96, y + 26);
 
   // Title and date
   y += story ? 190 : 140;
@@ -201,7 +203,7 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
   fitText(ctx, input.statusText, 700, story ? 44 : 36, w - pad * 2);
   ctx.fillText(input.statusText, pad, statusY);
 
-  // Footer: NAXLabs logo and website
+  // Footer: the maker's logo and website
   const footY = h - (story ? 120 : 70);
   ctx.strokeStyle = c.line;
   ctx.lineWidth = 2;
@@ -212,7 +214,7 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
   ctx.fillStyle = c.muted;
   ctx.font = `400 28px ${FONT}`;
   ctx.fillText("Balance your five kinds of wealth", pad, footY);
-  if (logo) {
+  if (maker && logo) {
     const lh = 34;
     const lw = (logo.width / logo.height) * lh;
     ctx.drawImage(logo, w - pad - lw, footY - 44, lw, lh);
@@ -220,7 +222,7 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
     ctx.fillText("by", w - pad - lw - 12, footY - 18);
     ctx.fillStyle = c.link;
     ctx.font = `600 24px ${FONT}`;
-    ctx.fillText("naxlabs.org", w - pad, footY + 18);
+    ctx.fillText(hostOf(maker.url), w - pad, footY + 18);
   }
 
   return new Promise((resolve, reject) =>

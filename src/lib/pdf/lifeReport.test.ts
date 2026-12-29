@@ -6,7 +6,7 @@ import { buildLifeReport } from "./lifeReport";
 
 const assets = {
   icon: new Uint8Array(readFileSync("public/icons/icon-192.png")),
-  naxlabs: new Uint8Array(readFileSync("public/brand/naxlabs.png")),
+  makerLogo: new Uint8Array(readFileSync("public/brand/naxlabs.png")),
 };
 
 describe("buildLifeReport", () => {

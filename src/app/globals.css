@@ -207,7 +207,7 @@ input[type="range"] {
   }
 }
 
-/* NAXLabs logo: navy lettering on light themes, light lettering on dark themes */
+/* The maker's logo (src/config/site.ts): one version for light themes, one for dark themes */
 :root[data-theme="dark"] .logo-light {
   display: none;
 }

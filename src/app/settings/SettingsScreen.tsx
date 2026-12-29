@@ -9,6 +9,7 @@ import { updateSettings } from "@/db/settings";
 import { Brand } from "@/components/Brand";
 import { InstallSettingsRow } from "@/components/InstallPrompt";
 import { PrivacyPromise } from "@/components/PrivacyPromise";
+import { appVersion, site } from "@/config/site";
 import { todayKey } from "@/domain/dates";
 import { downloadFile, isStoragePersisted, requestPersistentStorage } from "@/lib/device";
 
@@ -49,7 +50,7 @@ export function SettingsScreen() {
       const result = await importBackup(db, JSON.parse(await file.text()), "merge");
       setMessage(`Imported: ${result.added} new days, ${result.merged} merged. Newer scores were kept.`);
     } catch {
-      setMessage("This file is not a LifeWealth backup, so nothing was changed.");
+      setMessage(`This file is not a ${site.name} backup, so nothing was changed.`);
     }
   };
 
@@ -179,7 +180,17 @@ export function SettingsScreen() {
 
       <div className="flex flex-col items-center gap-3 pt-2">
         <Brand />
-        <p className="text-center text-xs text-muted">LifeWealth 0.2.0 · works offline · no tracking</p>
+        <p className="text-center text-xs text-muted">
+          {site.name} {appVersion} · works offline · no tracking
+        </p>
+        <p className="flex flex-wrap justify-center gap-x-4 text-xs">
+          <a href={site.sourceUrl} target="_blank" rel="noopener" className="py-2 text-accent underline-offset-2 hover:underline">
+            Source code ({site.license})
+          </a>
+          <a href="/third-party-notices.txt" target="_blank" className="py-2 text-accent underline-offset-2 hover:underline">
+            Third-party licenses
+          </a>
+        </p>
       </div>
     </div>
   );

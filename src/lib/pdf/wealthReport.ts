@@ -1,4 +1,5 @@
 import type { jsPDF } from "jspdf";
+import { site } from "@/config/site";
 import { balanceIndex, changeVs, fulfilledCount, periodAverages, type DayScores } from "@/domain/aggregates";
 import { daysBetween, formatDay, rangeKeys, type DateKey } from "@/domain/dates";
 import { DIMENSIONS, type DimensionId } from "@/domain/dimensions";
@@ -168,7 +169,7 @@ function toDays(entries: EntryDoc[]): DayScores[] {
 export async function buildWealthReport(input: WealthReportInput): Promise<jsPDF> {
   const name = input.displayName.trim();
   const title = TITLES[input.kind];
-  const doc = await createDoc(`LifeWealth ${title.toLowerCase()} - ${input.label}`);
+  const doc = await createDoc(`${site.name} ${title.toLowerCase()} - ${input.label}`);
   const subtitle = `${input.label}${name ? ` - ${name}` : ""}`;
   let y = drawHeader(doc, input.assets, title, subtitle);
   const byDate = new Map(input.entries.map((e) => [e.date, e]));

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { site } from "../../src/config/site";
 
 async function finishOnboarding(page: Page, name = "Alex") {
   await expect(page.getByRole("dialog", { name: "Five kinds of wealth" })).toBeVisible();
@@ -283,9 +284,9 @@ test("share today as an image, PDF or text", async ({ page, context, isMobile, b
   await sheet.getByRole("button", { name: "Copy text" }).click();
   await expect(sheet.getByRole("status")).toHaveText("Copied. Paste it into any app.");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain("My LifeWealth today:");
+  expect(copied).toContain(`My ${site.name} today:`);
   expect(copied).toContain("Financial 90 · Social 35 · Time 30 · Health 25 · Spiritual 55");
-  expect(copied).toContain("https://lifewealth.naxlabs.org");
+  expect(copied).toContain(site.url);
 
   await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
 });

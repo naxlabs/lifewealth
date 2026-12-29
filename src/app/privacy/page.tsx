@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/Brand";
+import { hostOf, site } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "LifeWealth has no login and no server: your data stays on your device.",
+  description: `${site.name} has no login and no server: your data stays on your device.`,
   alternates: { canonical: "/privacy/" },
 };
 
@@ -15,7 +16,7 @@ export default function PrivacyPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight">Privacy</h1>
         <p className="text-muted">
-          LifeWealth has no login and no server that receives your data. Everything you enter is stored and processed on
+          {site.name} has no login and no server that receives your data. Everything you enter is stored and processed on
           your own device.
         </p>
       </header>
@@ -38,8 +39,8 @@ export default function PrivacyPage() {
 
       <Section title="How the app reaches you">
         <p>
-          The app&apos;s own files (pages, code, icons) are served by Cloudflare from lifewealth.naxlabs.org. Like any
-          website, Cloudflare handles standard request details such as your IP address and browser type to deliver those
+          The app&apos;s own files (pages, code, icons) are served by {site.hostingProvider} from {hostOf(site.url)}. Like
+          any website, {site.hostingProvider} handles standard request details such as your IP address and browser type to deliver those
           files securely. These requests never contain your scores or other data. After the first visit the app is saved
           on your device and works offline.
         </p>
@@ -50,7 +51,7 @@ export default function PrivacyPage() {
           Links you attach to your diary are stored on your device like your notes. Embedded posts are not loaded until you
           tap <strong>Show post</strong>, unless you turn on automatic loading in Settings. When a post loads, it comes
           directly from that platform (for example Instagram, YouTube or X), which then sees your IP address and may use
-          its own cookies under its own privacy policy. LifeWealth never sends your notes or scores to these platforms.
+          its own cookies under its own privacy policy. {site.name} never sends your notes or scores to these platforms.
         </p>
       </Section>
 
@@ -71,7 +72,17 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <p className="text-sm text-muted">Last updated 22 December 2026.</p>
+      <Section title="Check it yourself">
+        <p>
+          {site.name} is open source. You can read the{" "}
+          <a href={site.sourceUrl} target="_blank" rel="noopener" className="text-accent underline">
+            source code
+          </a>{" "}
+          to see exactly what happens with your data.
+        </p>
+      </Section>
+
+      <p className="text-sm text-muted">Last updated 30 December 2026.</p>
       <Brand />
     </article>
   );

@@ -16,7 +16,7 @@ describe("dayScore", () => {
 });
 
 describe("dayStatus", () => {
-  it("matches the PRD acceptance example (threshold 50)", () => {
+  it("matches the reference example (threshold 50)", () => {
     const status = dayStatus({ financial: 72, social: 55, time: 80, health: 60, spiritual: 35 }, 50);
     expect(status.fulfilled).toBe(false);
     expect(status.met).toBe(4);
