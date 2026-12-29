@@ -1,87 +1,83 @@
 # LifeWealth
 
-**Live:** https://lifewealth.naxlabs.org · by [NAXLabs](https://naxlabs.org)
+[![CI](https://github.com/naxlabs/lifewealth/actions/workflows/ci.yml/badge.svg)](https://github.com/naxlabs/lifewealth/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-An offline-first PWA for scoring the five kinds of wealth every day (Financial, Social, Time, Health, Spiritual fulfillment) from 0 to 100, and seeing at a glance whether you lived a balanced, fulfilled day.
+Score your five kinds of wealth every day (financial, social, time, health and spiritual fulfillment) and
+see at a glance whether you lived a balanced day.
 
-- **Home: Wealth (Name · Today)** — five bars on a fixed 0–100 scale against a dashed **Avg** threshold line. Drag a bar up or down (or focus it and use the arrow keys) to adjust it directly; tap it or **Score your day** for the scoring sheet and notes. Your life calendar is shown below.
-- **Life** — a 90-year (or your own) life in weeks, months or years, set up from your date of birth. Lived boxes fill in, the current one is red, and tracked weeks take the colour of your day scores. Tap any box to open that week, month or year: its rating, the five areas, notes, the diary of its days and embedded links. Tap **Rate/Edit** to change the five areas, add a note and social links; the box recolours from your rating (or from your tracked days when you haven't rated it). Future boxes open read-only. Week, month and year reflections also show in the Life Diary and are included in backups.
-- **Life Diary** — every note (per area and for the whole day) becomes a diary, newest first, grouped by month, with accent-insensitive search, area filters and links back to each day. The Life calendar links to the notes of any week, month or year.
-- **Social links** — attach links to a day (Instagram, YouTube, X, TikTok, Facebook, LinkedIn, Threads, Spotify, Vimeo, SoundCloud, Pinterest or any site); links inside notes are clickable. In the Life Diary (browse by day, week, month or year) posts embed **only after you tap Show post** (or turn on auto-loading in Settings), because loading an embed contacts that platform. Embeds are built from parsed post IDs only, and the CSP `frame-src` allows just those platforms.
-- **Share your day** — a share image drawn on the device (post 1080×1080 or story 1080×1920, dark or light), the daily PDF, or text. On phones it opens the native share sheet; elsewhere download or copy, plus links to post text to X, Facebook, LinkedIn, WhatsApp, Telegram and Threads. Notes and links are never included.
-- **PDF export** — daily, weekly and monthly reports, and Life in Weeks/Months/Years, created on the device (works offline). On phones they open the share sheet.
-- **Installable PWA** — a custom install prompt after you have used the app a few days (iOS gets Add to Home Screen steps), plus **Settings → Install app**. New versions show an **Update available** modal; nothing reloads without your OK.
-- **Heatmap** — a GitHub-style year grid, filtered by All, Fulfilled or one area, with streaks.
-- **Insights** — week, month and year averages, balance index and change against the previous period.
-- **Settings** — name, Avg threshold, week start, theme, JSON/CSV export and import.
+LifeWealth is a free web app that works offline. It has no login and no server: your scores and notes stay
+on your device.
 
-A day is **fulfilled** when every area is scored and none is below the threshold (default 50). Balance beats total.
+**[Open LifeWealth](https://lifewealth.naxlabs.org)** · [Privacy](https://lifewealth.naxlabs.org/privacy/) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-## Stack
+![Today in LifeWealth: five bars, one for each kind of wealth, against the dashed Avg line](public/screenshots/home-wide.png)
 
-| Layer | Choice |
+## What it does
+
+- **Today:** give each area a score from 0 to 100. A day is *fulfilled* when all five reach your Avg line
+  (50 by default). Balance beats the total.
+- **Heatmap and insights:** a year of days in colour, streaks, and averages by week, month and year.
+- **Life:** your whole life as a grid of weeks, months or years. Rate a period and write down what it
+  meant.
+- **Life Diary:** every note in one searchable place, with links to your social posts. Posts load only when
+  you tap them.
+- **Share and export:** an image, a PDF report or text for one day, and all your data as JSON or CSV.
+- **Installable:** add it to your home screen and it opens full screen, with or without internet.
+
+LifeWealth is a tool for reflection. It is not medical, mental health or financial advice.
+
+## Your data
+
+Everything you enter is stored in your browser. It leaves your device only when you export or share it.
+There are no analytics or trackers. The flip side: if you clear your browser's site data, your diary is
+gone, so export a backup now and then from **Settings → Your data**.
+
+## Run it yourself
+
+You need Node.js 20.9 or newer (22 is recommended).
+
+```bash
+git clone https://github.com/naxlabs/lifewealth.git
+cd lifewealth
+npm ci
+npm run dev        # http://localhost:3000
+```
+
+| Command | What it does |
 | --- | --- |
-| Framework | Next.js 16 (App Router) with `output: 'export'` — static files only |
-| UI | React 19, Tailwind CSS 4, mobile-first |
-| Local database | PouchDB (IndexedDB), one document per day (`entry:YYYY-MM-DD`) |
-| Validation | Zod |
-| Offline | Serwist service worker that precaches every exported file |
-| Tests | Vitest (domain + repositories with an in-memory PouchDB), Playwright (phone + desktop, offline) |
-| PDF | jsPDF, loaded on demand; vector charts drawn with its primitives |
-| Hosting | Cloudflare Workers static assets — https://lifewealth.naxlabs.org |
+| `npm run check` | Types, lint, unit tests and license check |
+| `npm run build` | Static site in `out/`, with the service worker |
+| `npm start` | Serves `out/` on http://localhost:3000, to test offline mode |
+| `npm run test:e2e` | Browser tests (first run `npx playwright install chromium webkit`) |
 
-## Getting started
+## Host your own copy
 
-Requires Node.js 20.9 or newer (22 recommended, see `.nvmrc`).
+`npm run build` writes plain files to `out/`, which any static host can serve over HTTPS.
 
-```bash
-npm install
-npm run dev          # http://localhost:3000 (no service worker in dev)
-```
+1. Put your name, address and maker in [`src/config/site.ts`](src/config/site.ts), and replace the icons and
+   share image. The LifeWealth and NAXLabs names and logos are not part of the open-source license: see
+   [TRADEMARKS.md](TRADEMARKS.md).
+2. Read the [Privacy page](src/app/privacy/page.tsx) and make sure it is true for your copy.
+3. Send the headers in [`public/_headers`](public/_headers). Cloudflare and Netlify read that file; other
+   hosts need the same headers in their own format. `sw.js` must not be cached, or updates will not
+   reach your visitors.
 
-Useful scripts:
+**On Cloudflare:** change `name` in [`wrangler.jsonc`](wrangler.jsonc), then run `npx wrangler login` and
+`npm run deploy`. To deploy from GitHub Actions, add the secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` to the environments `production` and `preview`, and set the repository variable
+`CLOUDFLARE_DEPLOY` to `true`.
 
-```bash
-npm run check        # typecheck + lint + unit tests
-npm run build        # static export to out/ + service worker
-npm start            # serve out/ on http://localhost:3000 (test offline mode here)
-npm run test:e2e     # Playwright; first time: npx playwright install chromium webkit
-npm run preview:cf   # build and run on Cloudflare's local runtime (wrangler dev)
-npm run deploy       # build and deploy to Cloudflare Workers
-```
+## Contributing
 
-## Project layout
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app is built. Please report security problems
+privately, as described in [SECURITY.md](SECURITY.md).
 
-```text
-src/
-  app/          routes: / (Home), /heatmap, /life, /diary, /insights, /settings, /privacy, manifest, robots, sitemap
-  components/   WealthChart, ScoreSheet, BottomSheet, HeatmapGrid, Nav, ...
-  domain/       pure rules: levels, scoring, aggregates, streaks, merge (unit tested)
-  db/           PouchDB client, repositories, live hooks, backup (unit tested)
-  lib/          colours, device helpers, install prompt, PDF reports (lib/pdf), useToday
-  sw.ts         service worker source
-scripts/build-sw.mjs   bundles sw.ts and injects the precache manifest of out/
-tests/e2e/             Playwright specs
-public/_headers        cache + security headers for Cloudflare
-public/brand/          NAXLabs logo (light and dark lettering)
-public/screenshots/    screenshots for the install dialog (not precached)
-wrangler.jsonc         Cloudflare Workers static assets config
-```
+## License
 
-## Rules the code keeps
+The code is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 NAXLabs and the LifeWealth
+contributors. The names and logos are covered by [TRADEMARKS.md](TRADEMARKS.md).
 
-- **Static only.** No Server Actions, route handlers or request-time rendering; the export build fails if one slips in.
-- **Client-only database.** PouchDB is imported dynamically in the browser (`src/db/pouch.ts`).
-- **Derived values are never stored.** Day score, fulfilled flag, streaks and averages are computed, so changing the threshold re-colours history.
-- **Sync-ready data.** Each score carries the time it changed; conflicts merge per area, newest wins (`src/domain/merge.ts`).
-- **Updates never surprise the user.** A new version waits until the user taps **Reload**.
-
-## Deploying to Cloudflare
-
-1. `npx wrangler login`, then `npm run deploy`. The first deploy creates the `lifewealth-app` Worker.
-2. Add a custom domain in the Cloudflare dashboard (Workers → lifewealth-app → Settings → Domains).
-3. For CI, add repository secrets `CLOUDFLARE_API_TOKEN` (Workers edit permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests get a preview version; pushes to `main` deploy.
-
-## Roadmap
-
-See the PRD. Next up: reminders, custom dimensions, Bahasa Indonesia, then optional multi-device sync (CouchDB, one database per user) in Phase 3.
+The life calendar follows Tim Urban's
+[Your Life in Weeks](https://waitbutwhy.com/2014/05/life-weeks.html).
