@@ -43,6 +43,9 @@ To use an installed Chrome instead of downloading browsers, set `PW_CHROMIUM_PAT
 
 CI runs the same checks on every pull request.
 
+**On Windows,** a production build logs 404 errors for files named `__next.….txt`: Next.js gives these
+prefetch files a different name there. The app still works. Publish builds made on Linux or by CI.
+
 ## Rules the code keeps
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before a larger change. In short:
