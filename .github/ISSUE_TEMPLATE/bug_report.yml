@@ -1,0 +1,47 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use made-up data. Do not attach your own backup file or screenshots of your diary: issues are public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also tell us what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Heatmap
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LifeWealth version
+      description: Shown at the bottom of Settings.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 7, Android 16, Chrome 143
+    validations:
+      required: true
+  - type: checkboxes
+    id: context
+    attributes:
+      label: Does any of this apply?
+      options:
+        - label: LifeWealth is installed (opened from the home screen or as an app)
+        - label: The device was offline
