@@ -6,7 +6,7 @@ What we would like to do next. These are intentions, not promises, and the order
 
 - Reminders to score the day
 - Custom areas besides the five kinds of wealth
-- Bahasa Indonesia, and a structure for other languages
+- A structure for other languages
 
 ## Later
 
